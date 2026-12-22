@@ -3,7 +3,7 @@ import {T,propMat} from '../gfx/mat.js';
 import {geo,hasMesh,loadPack,makeActor} from '../gfx/assets.js';
 import {stage} from '../gfx/stage.js';
 import * as fx from '../gfx/fx.js';
-import {TEX,EL} from '../gfx/fx.js';
+import {TEX,EL,put,play} from '../gfx/fx.js';
 import {G} from './game.js';
 import {Actor} from './actor.js';
 import {zone,hit,area,addStatus} from './combat.js';
@@ -21,6 +21,8 @@ const rgb=c=>[c>>16&255,c>>8&255,c&255];
 export const tone=(c,g=.5,k=1.25)=>{const q=rgb(c);return{key:'tn'+c.toString(16)+g+k,fn:(r,gg,b)=>{const l=.3+(r*.3+gg*.6+b*.1)/255*k;const m=v=>Math.min(255,v*l);return[m(q[0]),m(q[1]),m(q[2]),g*255]}}};
 const lathe=(pts,n,col)=>{let g=new T.LatheGeometry(pts.map(p=>new T.Vector2(p[0],p[1])),n).toNonIndexed();g.computeVertexNormals();const p=g.attributes.position,c=new Float32Array(p.count*4);for(let i=0;i<p.count;i++){const q=col(p.getY(i),i);c.set(q,i*4)}g.setAttribute('color',new T.BufferAttribute(c,4));return g};
 const mix=(a,b,k)=>[0,1,2,3].map(i=>a[i]+(b[i]-a[i])*clamp(k,0,1));
+/* drawn with the living materials of gfx/spells3d.js: [model, material, width]; * = three variants */
+const V3={ice:['ic_clus*','ice',.95],thorn:['ic_clus*','jade',.8],blade3:['mt_blade','mblood',1]};
 const SHAPE={ // unit height, standing on y=0
  ice:()=>lathe([[.3,0],[.5,.26],[.34,.66],[0,1]],5,y=>mix([.2,.46,.72,.1],[.82,.95,1,.42],y*1.1)),
  thorn:()=>lathe([[.42,0],[.3,.3],[.16,.66],[0,1]],5,y=>mix([.2,.13,.12,0],[.62,.3,.2,.12],y)),
@@ -30,13 +32,14 @@ const GEOS={};
 /* 'ice' | 'thorn' | 'pod' | 'orb' | [meshName, tone(...)] */
 export const shape=k=>{if(typeof k==='string'&&SHAPE[k])return GEOS[k]||(GEOS[k]=SHAPE[k]());const [n,t]=[].concat(k);return geo(n,t?.key||'',t?.fn)};
 /* how much to scale a model so that it is r metres in radius */
-export const fit=(k,r)=>{const g=shape(k);g.boundingSphere||g.computeBoundingSphere();return r/g.boundingSphere.radius};
+export const fit=(k,r)=>{const g=V3[k]&&hasMesh(V3[k][0])?geo(V3[k][0]):shape(k);g.boundingSphere||g.computeBoundingSphere();return r/g.boundingSphere.radius};
 /* black rock with glowing cracks */
 export const LAVA={key:'lava',fn:(r,g,b,x,y,z)=>{const q=Math.sin(x*5.1+z*2.3)+Math.sin(z*4.7-y*3.1)+Math.sin(y*5.9+x*1.7);return q>.45?[255,Math.min(200,110+q*30),30,235]:[58,36,34,18]}};
 const keyOf=k=>typeof k==='string'?k:k[0]+(k[1]?.key||'');
 const pool={},M4=new T.Matrix4(),Q=new T.Quaternion(),EU=new T.Euler(0,0,0,'YXZ'),V=new T.Vector3(),S3=new T.Vector3();
 /* insts(shape, n, seconds, fn(i, age, o)): n copies in one draw call. fn fills o: x,z, y (above ground), s, sx,sy,sz, rx,ry,rz; return false to hide */
-export function insts(sh,n,t,fn,{end,cast=0}={}){const cap=n<=8?8:n<=24?24:64,k=keyOf(sh)+cap;const l=(pool[k]=(pool[k]||[]).filter(m=>!m.parent||m.parent===G.level.group));let m=l.find(m=>!m.parent);if(!m){m=new T.InstancedMesh(shape(sh),imat(),cap);m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);l.push(m)}
+export function insts(sh,n,t,fn,{end,cast=0,melt=.3}={}){const v=V3[sh];if(v){const o={},up=(age)=>{for(let i=0;i<n;i++){o.x=o.z=o.y=o.rx=o.ry=o.rz=o.ero=o.heat=0;o.s=o.sx=o.sy=o.sz=1;if(fn(i,age,o)===false||o.s<=0)continue;put(v[0].endsWith('*')?v[0].slice(0,-1)+(o.k??i%3):v[0],v[1],o.x,G.level.height(o.x,o.z)+o.y,o.z,o.sx*o.s*v[2],o.sy*o.s,o.sz*o.s*v[2],o.rx,o.ry,o.rz,Math.max(o.ero,age>t-melt?(age-t+melt)/melt*.9:0),(i*.37)%1,o.heat)}};return run(t,(q,dt,z)=>up(z.age),end)}
+ const cap=n<=8?8:n<=24?24:64,k=keyOf(sh)+cap;const l=(pool[k]=(pool[k]||[]).filter(m=>!m.parent||m.parent===G.level.group));let m=l.find(m=>!m.parent);if(!m){m=new T.InstancedMesh(shape(sh),imat(),cap);m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);l.push(m)}
  m.count=Math.min(n,cap);m.castShadow=!!cast;G.level.group.add(m);const o={};
  const up=age=>{for(let i=0;i<m.count;i++){o.x=o.z=o.y=o.rx=o.ry=o.rz=0;o.s=o.sx=o.sy=o.sz=1;const ok=fn(i,age,o)!==false,s=ok?o.s:0;V.set(o.x,(ok?G.level.height(o.x,o.z):-50)+o.y,o.z);Q.setFromEuler(EU.set(o.rx,o.ry,o.rz,'YXZ'));M4.compose(V,Q,S3.set(o.sx*s,o.sy*s,o.sz*s));m.setMatrixAt(i,M4)}m.instanceMatrix.needsUpdate=true};
  up(0);return run(t,(q,dt,z)=>up(z.age),()=>{m.removeFromParent();end&&end()})}
@@ -53,9 +56,10 @@ export const gather=(x,z,el,{r=2.6,n=14,y=1.1,s=.35}={})=>{const c=EL[el];for(le
 /* a rune circle on the ground */
 export const glyph=(x,z,r,c,t=.8,{tex=TEX.magic2,spin=1.2,a=.9}={})=>fx.decal({x,z,r,tex,c,add:1,t,spin,a,fadeIn:.12});
 export const puff=(x,z,c,n=10,{y=1,s=1,k=1,up=.8}={})=>fx.burst({x,y,z,n,tex:[TEX.smoke,TEX.smoke2],c,s:[.6*s,1.6*s],life:[.3,.7],spd:[.4*k,2*k],up:[0,up],add:0,a:.65,rad:.4*s});
+const boltMat=c=>{const r=c>>16&255,g=c>>8&255,b=c&255;return r>200&&g>150?'bolt':b>g&&b>r&&g>140?'bolt_frost':b>=r?'bolt_dark':g>r?'bolt_poison':'bolt_red'};
 /* lightning from the sky */
-export const bolt=(x,z,{r=1.6,c=0xffe04a,sh=.18,h=11}={})=>{const o=R(-1.6,1.6);fx.beam({ax:x+o,az:z-1,ay:h,bx:x,bz:z,by:0,c,w:.15,jag:1,t:.22});fx.beam({ax:x+o,az:z-1,ay:h,bx:x,bz:z,by:0,c,w:.05,jag:.8,t:.12});fx.ring({x,z,r:r*1.2,c,t:.3});fx.flash(x,z,c,9,6,.16);fx.burst({x,y:.3,z,n:1,tex:TEX.muzzle,c:[c,c],s:[1.7,1.1],life:[.1,.14],spd:[0,0],up:[0,0],rot:0,k:1});fx.burst({x,y:.3,z,n:7,tex:TEX.spark2,c:[0xffffff,c],s:[.7,.1],life:[.15,.35],spd:[2,6],up:[1,4],k:1.7});fx.decal({x,z,r:r*.55,tex:TEX.scorch,c:0x040302,t:2.5,a:.6});fx.shake(sh);sfx('zap',{x,z})};
-export const arcTo=(a,b,c=0xffe04a,w=.12)=>{const ay=a.height?a.height*.55:1.2,by=b.height?b.height*.55:1.2;fx.beam({ax:a.x,az:a.z,ay,bx:b.x,bz:b.z,by,c,jag:.75,t:.2,w:w*.7});fx.beam({ax:a.x,az:a.z,ay,bx:b.x,bz:b.z,by,c,jag:.4,t:.1,w:w*.35})};
+export const bolt=(x,z,{r=1.6,c=0xffe04a,sh=.18,h=11}={})=>{const o=R(-1.6,1.6),y=G.level.height(x,z),mt=boltMat(c),s=Math.random();play(.26,k=>{fx.arc3(x+o,y+h,z-1,x,y,z,{mt,th:.055*(1-k*.7),s,sp:1.1,e:k*k*.9});if(k<.45)fx.arc3(x-o*.6,y+h,z-1.6,x+o*.1,y+.2,z,{mt,th:.018,s:s+.4,sp:1.5,e:k});fx.im(x,y+.4,z,1.6+r*.9*(1-k),TEX.glow,c,.8*(1-k))});fx.crawl(x,z,r*1.15,sh>.3?7:4,.34,{mt});fx.ring({x,z,r:r*1.2,c,t:.3});if(sh>.3)fx.slabs(x,z,r*.32,1.1,{n:8,heat:0,k:.9});fx.chips('rk_slab*','rock',x,z,{n:sh>.3?6:2,s:[.1,.24],spd:[2,6],up:[3,7],life:[.4,.8]});fx.flash(x,z,c,9,6,.16);fx.burst({x,y:.3,z,n:1,tex:TEX.muzzle,c:[c,c],s:[1.7,1.1],life:[.1,.14],spd:[0,0],up:[0,0],rot:0,k:1});fx.burst({x,y:.3,z,n:7,tex:TEX.spark2,c:[0xffffff,c],s:[.7,.1],life:[.15,.35],spd:[2,6],up:[1,4],k:1.7});fx.decal({x,z,r:r*.55,tex:TEX.scorch,c:0x040302,t:2.5,a:.6});fx.shake(sh);sfx('zap',{x,z})};
+export const arcTo=(a,b,c=0xffe04a,w=.12,t=.22)=>{const ay=G.level.height(a.x,a.z)+(a.height?a.height*.55:1.2),by=G.level.height(b.x,b.z)+(b.height?b.height*.55:1.2),mt=boltMat(c),s=Math.random();play(t,k=>{fx.arc3(a.x,ay,a.z,b.x,by,b.z,{mt,th:w*.26*(1-k*.6),s,e:k*k*.9});if(w>.11&&k<.6)fx.arc3(a.x,ay,a.z,b.x,by,b.z,{mt,th:w*.09,s:s+.5,sp:1.7,e:k})})};
 /* camera breathes out for an ultimate, then comes back */
 export const wide=(t=1.6,z=1.16)=>{stage.c.zt=z;G.later(t,()=>{stage.c.zt=G.P.form>0?.82:1})};
 /* the world loses colour for a moment (real-time safe: driven by the simulation) */
