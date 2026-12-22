@@ -42,6 +42,9 @@
 .rg.cd .fg{stroke:rgba(239,230,216,.75)}
 .atk{right:18px;bottom:26px;width:88px;height:88px;background:radial-gradient(circle at 40% 28%,#6d4a45,#2a1a22 66%)}
 .atk .fc{font-size:50px}.atk .rg .bg{stroke:rgba(255,122,42,.16)}.atk .rg .fg{filter:drop-shadow(0 0 4px var(--ember))}
+.am{position:absolute;inset:0;pointer-events:none}.am i{position:absolute;left:50%;top:50%;width:10px;height:6px;margin:-3px -5px;border-radius:3px;transform:rotate(var(--a)) translateY(-34px);background:linear-gradient(to right,#ff9a45 calc(var(--k,1)*100%),rgba(20,13,22,.78) 0);box-shadow:0 0 0 1.5px rgba(12,8,16,.85);opacity:.75}.am i.on{opacity:1;background:#ffd9a0;box-shadow:0 0 0 1.5px rgba(12,8,16,.85),0 0 9px var(--ember)}
+.atk.rng .fc{font-size:42px;margin-top:-11px}
+.atk.dry .am{animation:dry .3s}.atk.dry .fc{animation:dry .3s;filter:grayscale(1)}@keyframes dry{25%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
 .atk.dev{background:radial-gradient(circle at 45% 35%,#ffb35a,#d8440f 60%,#6e1606);color:#fff6e0;animation:puls .5s infinite alternate}
 @keyframes puls{to{box-shadow:0 0 0 2px #120c16,0 0 0 4px #ffd08a,0 0 28px 8px rgba(255,110,30,.65)}}
 .dod{right:116px;bottom:24px}.s0{right:118px;bottom:88px}.s1{right:86px;bottom:134px}.s2{right:26px;bottom:134px}.s3{right:26px;bottom:196px;}

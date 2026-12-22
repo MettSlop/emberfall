@@ -3,6 +3,7 @@ import {h,$,tap,svg,icon} from './dom.js';
 import {G} from '../sim/game.js';
 import {S} from '../core/state.js';
 import {input,press,strikeTap} from '../core/input.js';
+import {POTCD} from '../sim/player.js';
 import {SK} from '../sim/skills.js';
 import {xpNeed} from '../sim/stats.js';
 import {on,emit,clamp,fmt,TAU,dist} from '../core/util.js';
@@ -20,12 +21,12 @@ export function initHud(){root=$('#hud');
  E.q=h('div.qt');E.boss=h('div.boss',E.bn=h('div.bn'),h('div.bb',E.bg=h('i.gh'),E.bh=h('i.fl')),h('div.bs',E.bst=h('i.fl')));E.toasts=h('div.toasts');E.gold=h('div.gl');
  E.title=h('div.atitle');E.cap=h('div.cap');
  const btn=(c,ic,k,extra)=>{const b=h('div.ab.'+c.replace(' ','.'),{'data-k':k,html:(extra||'')+`<span class="fc">${svg(ic)}</span>`});hold(b,k);return b};
- E.atk=btn('atk','broadsword','atk',ring(47,5,'hg'));E.dod=btn('dod','dodging','dodge',ring(46,6,'cd'));E.dn=h('b.n');E.dod.append(E.dn);E.pot=btn('pot','health-potion','potion');E.pn=h('b.n');E.pot.append(E.pn);E.form=btn('form','fire-silhouette','form');E.act=btn('act','hand','act');E.actl=h('span.al');E.act.append(E.actl);
+ E.atk=btn('atk','broadsword','atk',ring(47,5,'hg'));E.dod=btn('dod','dodging','dodge',ring(46,6,'cd'));E.dn=h('b.n');E.dod.append(E.dn);E.am=h('div.am');E.atk.append(E.am);E.pot=btn('pot','health-potion','potion',ring(46,6,'cd'));E.pn=h('b.n');E.pot.append(E.pn);E.form=btn('form','fire-silhouette','form');E.act=btn('act','hand','act');E.actl=h('span.al');E.act.append(E.actl);
  E.sk=[0,1,2,3].map(i=>{const b=btn('sk s'+i,'fireball','s'+i,ring(46,7,'cd'));b.ct=h('b.ct');b.append(b.ct);return b});
  E.cl=h('div.cluster',...E.sk,E.atk,E.dod,E.pot,E.form);
  root.append(E.pad,E.joyb,E.top,E.map,E.menu,E.q,E.boss,E.toasts,E.gold,E.title,E.cap,E.act,E.cl);pad();
  on('gear',()=>{faceT=0;slots()});on('skills',slots);on('state',slots);on('hud',()=>{});on('pickup',it=>toast(it.n,RAR[it.rar].c,it.rar>=3?'big':''));on('gold',n=>{gAcc+=n;gT=1.6});on('toast',(t,c)=>toast(t,c||'#efe6d8'));on('mat',(m,n)=>{matN[m]=(matN[m]||0)+n;matT=.5});on('bagFull',()=>toast('Your bag is full','#ff8a6a'));
- on('levelup',l=>banner('Level '+l,'A passive point and a skill point','lv'));on('area',A=>{mapFor=null;banner(A.n,A.sub||(A.reg?A.reg.n+' · level '+A.lv:''),'ar');slots()});on('boss',b=>{boss=b;E.bn.textContent=b?b.n:''});on('phase',()=>E.boss.classList.add('newph'));on('say',(f,t)=>say(f,t));on('bigDrop',it=>banner(it.n,RAR[it.rar].n+' '+'found','drop r'+it.rar));on('formReady',()=>{});on('form',v=>{root.classList.toggle('burn',!!v);faceT=0});slots()}
+ on('dry',()=>{E.atk.classList.remove('dry');void E.atk.offsetWidth;E.atk.classList.add('dry')});on('levelup',l=>banner('Level '+l,'A passive point and a skill point','lv'));on('area',A=>{mapFor=null;banner(A.n,A.sub||(A.reg?A.reg.n+' · level '+A.lv:''),'ar');slots()});on('boss',b=>{boss=b;E.bn.textContent=b?b.n:''});on('phase',()=>E.boss.classList.add('newph'));on('say',(f,t)=>say(f,t));on('bigDrop',it=>banner(it.n,RAR[it.rar].n+' '+'found','drop r'+it.rar));on('formReady',()=>{});on('form',v=>{root.classList.toggle('burn',!!v);faceT=0});slots()}
 let boss=null,gAcc=0,gT=0,faceT=0,mapFor=null,sayT=0;
 function hold(b,k){const dn=e=>{e.preventDefault();e.stopPropagation();unlock();b.classList.add('dn');try{b.setPointerCapture(e.pointerId)}catch(_){}if(k==='atk')strikeTap();else if(k==='act'){if(G.act)G.act.use()}else{press(k);input.held[k]=1}buzz(8)},up=()=>{b.classList.remove('dn');if(k==='atk')input.atk=false;input.held[k]=0};b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);b.addEventListener('contextmenu',e=>e.preventDefault())}
 function pad(){const p=E.pad,b=E.joyb,k=b.firstChild,RAD=52;const mv=e=>{if(!joy||e.pointerId!==joy.id)return;let dx=e.clientX-joy.x,dy=e.clientY-joy.y,l=Math.hypot(dx,dy);if(l>RAD*1.35){joy.x+=dx*(1-RAD*1.35/l);joy.y+=dy*(1-RAD*1.35/l);b.style.transform=`translate(${joy.x}px,${joy.y}px)`;dx=e.clientX-joy.x;dy=e.clientY-joy.y;l=Math.hypot(dx,dy)}const m=Math.min(1,l/RAD);k.style.transform=`translate(${dx/(l||1)*m*RAD}px,${dy/(l||1)*m*RAD}px)`;const q=l<7?0:Math.min(1,.35+m*.75);input.mx=dx/(l||1)*q;input.mz=dy/(l||1)*q};
@@ -39,10 +40,12 @@ export function say(f,t,ms){E.cap.replaceChildren(h('b',typeof f==='string'?f:f.
 const W=(e,k)=>{const v=clamp(k,0,1).toFixed(3);if(e._v!==v){e._v=v;e.style.transform=`scaleX(${v})`}},TX=(e,t)=>{if(e._t!==t){e._t=t;e.textContent=t}},CL=(e,c,v)=>{v=!!v;if(e['_'+c]!==v){e['_'+c]=v;e.classList.toggle(c,v)}},RG=(b,k)=>{const v=Math.round(clamp(k,0,1)*100);if(b._r!==v){b._r=v;b.querySelector('.fg').setAttribute('stroke-dasharray',v+' 100')}};
 let ghp=1,bgh=1,mt=0;
 let matN={},matT=0;
+/* shots left in a ranged weapon: an arc of small bolts over the attack button */
+let amN=-1;function ammo(P){const n=P.form>0?0:P.ammoMax;if(n!==amN){amN=n;CL(E.atk,'rng',n>0);E.am.replaceChildren(...Array.from({length:n},(_,i)=>h('i',{style:{'--a':(180-(i-(n-1)/2)*Math.min(26,150/n))+'deg'}})))}const l=E.am.children;for(let i=0;i<l.length;i++){const k=Math.round(clamp(P.ammo-i,0,1)*20)/20;if(l[i]._k!==k){l[i]._k=k;l[i].style.setProperty('--k',k);l[i].className=k>=1?'on':''}}}
 export function tickHud(rt){const P=G.P;if(!P||!root)return;const s=P.s,k=P.hp/P.maxHp;ghp=ghp>k?Math.max(k,ghp-rt*.35):k;W(E.hp,k);W(E.hpb,ghp);W(E.sh,P.shield/P.maxHp);TX(E.hpt,Math.ceil(P.hp)+'');W(E.mp,P.mp/s.maxMp);W(E.xp,S.xp/xpNeed(S.lv));TX(E.lv,S.lv+'');CL(E.top,'dang',k<.35&&P.alive);
  // cluster
  const dv=P.devTgt();CL(E.atk,'dev',dv);RG(E.atk,P.form>0?P.form/(P.formT||10):P.hunger/100);CL(E.atk,'full',P.hunger>=100||P.form>0);const ic=dv?'fanged-skull':P.form>0?'claws':S.gear.weapon?({sword:'broadsword',dagger:'daggers',axe:'battle-axe',hammer:'thor-hammer',spear:'spear-hook',bow:'pocket-bow',staff:'wizard-staff',wand:'fairy-wand',katana:'katana',scythe:'scythe',talon:'wolverine-claws',cross:'crossbow'})[S.gear.weapon.cls]:'fist';if(E.atk._i!==ic){E.atk._i=ic;E.atk.querySelector('.fc').innerHTML=svg(ic)}
- CL(E.form,'on',P.hunger>=100&&!P.form);TX(E.dn,P.dodgeMax>1?P.dodges+'':'');RG(E.dod,P.dodges>=P.dodgeMax?0:1-P.dodgeT/1.7);CL(E.dod,'off',P.dodges<1);TX(E.pn,S.pots+'');CL(E.pot,'off',S.pots<1);CL(E.pot,'hot',k<.4&&S.pots>0);
+ CL(E.form,'on',P.hunger>=100&&!P.form);TX(E.dn,P.dodgeMax>1?P.dodges+'':'');RG(E.dod,P.dodges>=P.dodgeMax?0:1-P.dodgeT/1.7);CL(E.dod,'off',P.dodges<1);TX(E.pn,S.pots+'');RG(E.pot,(P.potCd||0)/POTCD);CL(E.pot,'cdg',P.potCd>0);ammo(P);CL(E.pot,'off',S.pots<1);CL(E.pot,'hot',k<.4&&S.pots>0);
  E.sk.forEach((b,i)=>{const id=S.slots[i];if(!id||!SK[id])return;const c=P.cds[id]||0,m=(P.cdm&&P.cdm[id])||1;RG(b,c>0?c/m:0);CL(b,'cdg',c>0);TX(b.ct,c>1?Math.ceil(c)+'':'');CL(b,'nomp',P.mp<P.cost(SK[id]))});
  CL(root,'safe',G.safe);const a=G.act;CL(E.act,'on',a&&!G.scripted&&!(a.label==='Rest'&&k>.98&&!G.safe&&G.foes.some(f=>f.awake)));if(a&&E.act._l!==a){E.act._l=a;E.actl.textContent=a.label;E.act.querySelector('.fc').innerHTML=svg(a.icon||'hand')}
  // buffs

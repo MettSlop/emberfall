@@ -4,7 +4,7 @@ import {Actor} from './actor.js';
 import {G} from './game.js';
 import {S,save} from '../core/state.js';
 import {input,take,keys} from '../core/input.js';
-import {calcStats,xpNeed} from './stats.js';
+import {calcStats,xpNeed,mpScale} from './stats.js';
 import {hook,mx} from './mech.js';
 import {hit,area,shoot,tickStatus,has,clearStatus,addStatus} from './combat.js';
 import {WCLASS} from '../data/weapons.js';
@@ -16,12 +16,15 @@ import {TEX,EL} from '../gfx/fx.js';
 import {stage} from '../gfx/stage.js';
 import {emit,angTo,angDiff,dist,clamp,damp,chance,R,TAU,turn} from '../core/util.js';
 import {sfx,buzz} from '../core/audio.js';
+export const POTCD=7;                                             // seconds between two potions
 export class Player extends Actor{
- constructor(){super({team:'p',r:.45,hgt:2.2,mass:1.6});this.buffs={};this.cds={};this.combo=0;this.comboT=0;this.act=null;this.iframe=0;this.dodges=0;this.dodgeT=0;this.mp=1;this.shield=0;this.hunger=0;this.form=0;this.recalc();this.hp=this.s.maxHp;this.mp=this.s.maxMp;this.dodges=this.dodgeMax;this.dress();this.tickT=0}
+ constructor(){super({team:'p',r:.45,hgt:2.2,mass:1.6});this.buffs={};this.cds={};this.combo=0;this.comboT=0;this.act=null;this.iframe=0;this.dodges=0;this.dodgeT=0;this.mp=1;this.shield=0;this.hunger=0;this.form=0;this.recalc();this.hp=this.s.maxHp;this.mp=this.s.maxMp;this.dodges=this.dodgeMax;this.dress();this.tickT=0;this.ammo=this.ammoMax}
  get dodgeMax(){return 1+(this.s.dodgeN||0)}
+ /* shots a ranged weapon holds; 0 = the weapon needs none */
+ get ammoMax(){return this.wc?.ammo?this.wc.ammo[0]+Math.round(this.s.ammo||0):0}
  recalc(){const o=this.s;const s=this.s=calcStats(this);if(o){if(s.maxHp>o.maxHp)this.hp+=s.maxHp-o.maxHp;this.hp=Math.min(this.hp,s.maxHp);this.mp=Math.min(this.mp,s.maxMp)}this.maxHp=s.maxHp;emit('stats')}
  /* build / rebuild the body from look + gear */
- dress(){if(this.A)this.A.dispose();const sp=heroSpec(S,this.form>0);if(this.wings){this.wings.dispose();this.wings=null}this.model(makeActor(sp));if(sp.wings)this.wings=addWings(this.A,sp.wings);this.A.loop('Idle_A');this.wc=this.form>0?WCLASS.claws:WCLASS[S.gear.weapon?.cls||'fist'];this.idleN=this.wc.idle||'Idle_A';this.runN=this.wc.run||'Running_A'}
+ dress(){if(this.A)this.A.dispose();const sp=heroSpec(S,this.form>0);if(this.wings){this.wings.dispose();this.wings=null}this.model(makeActor(sp));if(sp.wings)this.wings=addWings(this.A,sp.wings);this.A.loop('Idle_A');this.wc=this.form>0?WCLASS.claws:WCLASS[S.gear.weapon?.cls||'fist'];this.idleN=this.wc.idle||'Idle_A';this.runN=this.wc.run||'Running_A';this.ammo=Math.min(this.ammo??99,this.ammoMax)}
  buff(id,t,s,o={}){const b=this.buffs[id]||(this.buffs[id]={n:0});b.t=Math.max(b.t||0,t);b.T=b.t;b.s=s;b.n=Math.min(o.max||1,(b.n||0)+1);Object.assign(b,o);this.dirty=1;return b}
  unbuff(id){if(this.buffs[id]){delete this.buffs[id];this.dirty=1}}
  heal(v,leech){if(v<=0||!this.alive)return;if(leech){this.leechB=Math.min((this.leechB||0)+v,this.maxHp*.12);return}v=Math.min(v,this.maxHp-this.hp);if(v<=0)return;this.hp+=v;if(v>this.maxHp*.03&&S.opt.num)fx.num(this.x,2.5,this.z,'+'+Math.round(v),{c:0x7dff8a,size:16})}
@@ -41,19 +44,19 @@ export class Player extends Actor{
  /* ---- actions ---- */
  busy(){return !!this.act&&!this.act.free}
  /* a tap never has to come faster than every .24 s: attack speed beyond that makes the strike heavier instead (not with k_flurry, which strikes by itself) */
- attack(){const w=this.wc,s=this.s;if(this.comboT<=0)this.combo=0;hook('attack',this);const st=w.steps[this.combo%w.steps.length],T0=st.dur/s.aspd,T=mx('k_flurry')?T0:Math.max(.24,T0),hold=this.wc.ranged;const tgt=this.tgt=this.target(w.rng+(hold?0:3.2));const ang=tgt?angTo(this,tgt):input.mx||input.mz?Math.atan2(input.mx,input.mz):this.ang;
+ attack(){const w=this.wc,s=this.s;if(w.ammo&&this.ammo<1){if(!(G.time-this.dryT<.5)){this.dryT=G.time;sfx('deny',this,.5);emit('dry')}return false}if(w.ammo)this.ammo--;if(this.comboT<=0)this.combo=0;hook('attack',this);const st=w.steps[this.combo%w.steps.length],T0=st.dur/s.aspd,T=mx('k_flurry')?T0:Math.max(.24,T0),hold=this.wc.ranged;const tgt=this.tgt=this.target(w.rng+(hold?0:3.2));const ang=tgt?angTo(this,tgt):input.mx||input.mz?Math.atan2(input.mx,input.mz):this.ang;
   this.ang=turn(this.ang,ang,3);let lu=0;if(st.lunge&&tgt){const g=dist(this,tgt)-tgt.r-this.r-.7;lu=clamp(g,0,st.lunge+.8)}else if(st.lunge)lu=.5;
   const mv=hold&&(input.mx||input.mz);const d=this.A.dur(st.a);this.A.shot(mv?st.a+'@up':st.a,{speed:d*.92/T,fade:.05,out:.14});
-  this.act={k:'atk',t:0,T,hit:T*st.hit,st,ang,tgt,hv:T/T0,lu:lu/(T*st.hit*.95),mv:hold?.6:.18,done:0};this.combo++;this.comboT=T+.7;sfx(hold?(w.spellish?'cast':'bow'):st.big?'swingBig':'swing',this)}
+  this.act={k:'atk',t:0,T,hit:T*st.hit,st,ang,tgt,hv:T/T0,lu:lu/(T*st.hit*.95),mv:hold?.45:.18,done:0};this.combo++;this.comboT=T+.7;sfx(hold?(w.spellish?'cast':'bow'):st.big?'swingBig':'swing',this)}
  strike(a){const st=a.st,w=this.wc,s=this.s;let ang=a.tgt&&a.tgt.alive?angTo(this,a.tgt):a.ang;this.ang=turn(this.ang,ang,1.2);ang=this.ang;let el=this.form?'fire':this.wel||S.gear.weapon?.el||'phys';const h={m:st.m*(a.hv||1),el,tags:w.tags,kb:st.kb||1,stag:st.stag||1,critC:w.critC||0,basic:1,step:st,snd:st.big?'hitBig':'hit',st:this.form?{burn:1}:S.gear.weapon?.st};const q={x:this.x,z:this.z,h,st,ang,el};hook('swing',q);el=q.el;const c=EL[el];
-  if(st.shot){const n=(st.n||1)+(s.projN||0)*(st.big||mx('projAll')?1:0),sp=st.spread||.22;for(let i=0;i<n;i++){const A=ang+(n>1?(i/(n-1)-.5)*sp*(n>3?1.4:1):0);shoot({x:this.x+Math.sin(ang)*.7,z:this.z+Math.cos(ang)*.7,ang:A,team:'p',el,tgt:a.tgt,...st.shot,fx:{...st.shot.fx},pierce:(st.shot.pierce||0)+(s.pierce||0),chain:s.chain||0,hit:h})}this.gain(1.5);return}
+  if(st.shot){const n=(st.n||1)+(s.projN||0)*(st.big||mx('projAll')?1:0),sp=st.spread||.22;for(let i=0;i<n;i++){const A=ang+(n>1?(i/(n-1)-.5)*sp*(n>3?1.4:1):0);shoot({x:this.x+Math.sin(ang)*.7,z:this.z+Math.cos(ang)*.7,ang:A,team:'p',el,tgt:a.tgt,...st.shot,fx:{...st.shot.fx},pierce:(st.shot.pierce||0)+(s.pierce||0),chain:s.chain||0,hit:h})}return}
   const r=(st.r||0)*(1+(s.aoeM-1)*.5),y=1.05;let l;
   if(st.shape==='line'){l=area(this,{...h,shape:'line',x:this.x,z:this.z,ang,len:st.len*s.aoeM,w:st.w});fx.beam({ax:this.x+Math.sin(ang)*.6,az:this.z+Math.cos(ang)*.6,bx:this.x+Math.sin(ang)*st.len*s.aoeM,bz:this.z+Math.cos(ang)*st.len*s.aoeM,ay:y,by:y,c:el==='phys'?0xffd9a0:c[0],w:.34,t:.16})}
   else if(st.slam){const x=this.x+Math.sin(ang)*st.at,z=this.z+Math.cos(ang)*st.at;l=area(this,{...h,x,z,r});fx.boom(x,z,r*(st.big?1:.8),el==='phys'?'ember':el,{sh:st.big?.5:.25,sc:st.big?1:0});fx.burst({x,y:.3,z,n:8,tex:TEX.dirt,c:[0x8a7a70,0x3a3030],s:[.5,.9],life:[.4,.7],spd:[2,5],up:[2,4],grav:10,add:0});sfx('slam',this)}
   else{l=area(this,{...h,x:this.x,z:this.z,r,arc:Math.min(6.4,st.arc*(1+(s.aoeM-1)*.3)),ang});fx.slash({x:this.x,z:this.z,y,ang,r,arc:Math.min(6.1,st.arc),c:el==='phys'?0xffb070:c[0],c2:el==='phys'?0xffffff:c[1],dir:st.dir||1,t:st.big?.3:.22,tilt:st.big?-.1:R(-.22,.05)});if(this.form||st.big)fx.slash({x:this.x,z:this.z,y:y+.25,ang,r:r*1.12,arc:Math.min(6.1,st.arc*.9),c:c[0],c2:c[1],dir:st.dir||1,t:.34})}
-  if(l.length){this.gain(1.2*Math.min(3,l.length));if(st.big)fx.shake(.22);hook('strike',q,l)}else if(st.big)fx.shake(.08)}
+  if(l.length){if(st.big)fx.shake(.22);hook('strike',q,l)}else if(st.big)fx.shake(.08)}
  gain(v){this.mp=Math.min(this.s.maxMp,this.mp+v)}
- cost(sk){return Math.round((sk.mp||0)*Math.max(0,1+(this.s.mpCost||0)/100)*(this.form?0:1)*(1+.04*((S.skills[sk.id]?.lv||1)-1)))}
+ cost(sk){return Math.round((sk.mp||0)*mpScale(S.lv)*Math.max(0,1+(this.s.mpCost||0)/100)*(this.form?0:1)*(1+.04*((S.skills[sk.id]?.lv||1)-1)))}
  canCast(id){const sk=SK[id];return !!sk&&!(this.cds[id]>0)&&this.mp>=this.cost(sk)}
  cast(id){const sk=SK[id];if(!sk)return false;if(this.cds[id]>0){return false}const c=this.cost(sk);if(this.mp<c){if(!this.noMp||G.time-this.noMp>1){this.noMp=G.time;fx.num(this.x,2.6,this.z,'No mana',{c:0x7fb0ff,size:15});sfx('deny')}return false}
   this.mp-=c;this.cds[id]=(sk.cd||.4)*this.s.cd*(this.form?.6:1);this.cdm=this.cdm||{};this.cdm[id]=this.cds[id];const x=castCtx(this,sk);if(sk.evoCd)this.cds[id]*=sk.evoCd(x);this.tgt=x.tgt||this.tgt;if(!sk.noFace)this.ang=turn(this.ang,x.ang,sk.move?6:4);
@@ -61,10 +64,10 @@ export class Player extends Actor{
   if(sk.start)sk.start(x);if(sk.castT===0){sk.cast(x);hook('cast',sk,x)}else this.act={k:'cast',t:0,T,hit:h,sk,x,mv:sk.move??.15,done:0};if(!sk.quietCast)sfx(sk.snd||'cast_'+(sk.el||'phys'),this);emit('cast',id);this.combo=0;return true}
  dodge(){if(this.dodges<=0||this.stun>0)return;this.dodges--;const a=input.mx||input.mz?Math.atan2(input.mx,input.mz):this.ang;this.ang=a;this.A.stopShot(.05);this.A.shot('Dodge_Forward',{dur:.42,fade:.04,out:.1});this.act={k:'dodge',t:0,T:.4,ang:a,done:1};this.iframe=Math.max(this.iframe,.36);S.st.dodge++;fx.burst({x:this.x,y:.2,z:this.z,n:7,tex:TEX.smoke,c:[0x9a8a88,0x302830],s:[.4,1],life:[.3,.55],spd:[.5,2],up:[.2,.8],add:0,a:.45});if(this.trailRb)this.trailRb.end();this.trailRb=fx.ribbon({c:0xff7a2a,w:.2,n:12,k:.8});sfx('dodge',this);hook('dodge',this)}
  devour(f){f.held=true;f.stun=9;this.act={k:'dev',t:0,T:.62,f,sx:this.x,sz:this.z,done:0};this.iframe=.9;this.A.stopShot(.05);this.A.shot('1H_Stab',{dur:.6,fade:.05});sfx('devour0',this);G.slow(.35,.35)}
- devourHit(f){f.held=false;const x=f.x,z=f.z,hp=f.elite?.3:.14;S.st.devour++;fx.boom(x,z,2.6,'ember',{sh:.4});fx.burst({x,y:1.2,z,n:26,tex:[TEX.glow,TEX.flame],c:[0xffd27a,0xff4a10],s:[.5,.05],life:[.4,.8],spd:[1,5],up:[1,5],k:1.8});G.souls(f,f.elite?9:5);this.heal(this.maxHp*hp*(1+(this.s.devHeal||0)/100));this.gain(this.s.maxMp*.15);this.feed(f.elite?34:13);this.buff('feast',10,{dmg:6},{max:10,n0:1,icon:'burning-embers',name:'Feast'});hook('devour',f);emit('devour',f);f.die({src:this,devour:1,dealt:f.maxHp,el:'fire'});fx.num(x,3,z,'Devoured',{c:0xffa040,size:21,t:1.1});buzz(40);sfx('devour',this)}
+ devourHit(f){f.held=false;const x=f.x,z=f.z,hp=f.elite?.3:.14;S.st.devour++;fx.boom(x,z,2.6,'ember',{sh:.4});fx.burst({x,y:1.2,z,n:26,tex:[TEX.glow,TEX.flame],c:[0xffd27a,0xff4a10],s:[.5,.05],life:[.4,.8],spd:[1,5],up:[1,5],k:1.8});G.souls(f,f.elite?9:5);this.heal(this.maxHp*hp*(1+(this.s.devHeal||0)/100));this.gain(this.s.maxMp*(f.elite?.35:.2));this.feed(f.elite?34:13);this.buff('feast',10,{dmg:6},{max:10,n0:1,icon:'burning-embers',name:'Feast'});hook('devour',f);emit('devour',f);f.die({src:this,devour:1,dealt:f.maxHp,el:'fire'});fx.num(x,3,z,'Devoured',{c:0xffa040,size:21,t:1.1});buzz(40);sfx('devour',this)}
  ascend(){if(this.form>0||this.hunger<100)return;this.hunger=0;this.formT=this.form=10*(1+(this.s.formT||0)/100);this.iframe=1;this.act={k:'form',t:0,T:.75,done:0};this.A.shot('Magic_Summon',{dur:.8});G.slow(.25,.5);stage.c.zt=.82;sfx('form');fx.shake(.8);buzz(90);emit('form',1);G.later(.18,()=>{const h=this.act;this.dress();this.A.loop(this.idleN);area(this,{x:this.x,z:this.z,r:6,m:3,el:'fire',tags:['spell','area'],st:{burn:1.5},kb:4,stag:6});fx.boom(this.x,this.z,6,'fire',{sh:.9});this.recalc();hook('form',1)})}
  endForm(){this.form=0;stage.c.zt=1;this.dress();this.recalc();fx.burst({x:this.x,y:1.2,z:this.z,n:22,tex:TEX.smoke,c:[0xff8a3a,0x201010],s:[.7,1.7],life:[.5,1],spd:[1,3],up:[.5,2],add:0,a:.5});sfx('formEnd');emit('form',0);hook('form',0)}
- potion(){if(S.pots<=0||this.hp>=this.maxHp){sfx('deny');return}if(this.potCd>0)return;S.pots--;this.potCd=1.2;const v=this.maxHp*.45*(1+(this.s.potP||0)/100);this.heal(v);this.gain(this.s.maxMp*.3);clearStatus(this,'poison');clearStatus(this,'bleed');clearStatus(this,'burn');fx.burst({x:this.x,y:.6,z:this.z,n:18,tex:[TEX.star,TEX.glow],c:[0xb0ffb0,0x30c060],s:[.4,.05],life:[.5,.9],spd:[.4,1.6],up:[1.5,3.4],rad:.6,k:1.4});sfx('potion');hook('potion',this);emit('hud')}
+ potion(){if(S.pots<=0||this.hp>=this.maxHp){sfx('deny');return}if(this.potCd>0)return;S.pots--;this.potCd=POTCD;const v=this.maxHp*.42*(1+(this.s.potP||0)/100);this.heal(v);this.gain(this.s.maxMp*.25);clearStatus(this,'poison');clearStatus(this,'bleed');clearStatus(this,'burn');fx.burst({x:this.x,y:.6,z:this.z,n:18,tex:[TEX.star,TEX.glow],c:[0xb0ffb0,0x30c060],s:[.4,.05],life:[.5,.9],spd:[.4,1.6],up:[1.5,3.4],rad:.6,k:1.4});sfx('potion');hook('potion',this);emit('hud')}
  /* ---- per frame ---- */
  update(dt){if(G.scripted){this.loco(Math.hypot(this.vx,this.vz));this.anim(dt);this.place();return}
   const s=this.s;for(const id in this.cds)if(this.cds[id]>0)this.cds[id]-=dt;this.iframe=Math.max(0,this.iframe-dt);this.comboT-=dt;this.potCd=Math.max(0,(this.potCd||0)-dt);
@@ -73,6 +76,7 @@ export class Player extends Actor{
   this.tickT+=dt;if(this.tickT>.25){this.tickT-=.25;hook('tick',.25)}if(this.dirty){this.dirty=0;this.recalc()}
   tickStatus(this,dt);if(!this.alive)return;
   this.hp=Math.min(this.maxHp,this.hp+s.regen*dt);this.mp=Math.min(s.maxMp,this.mp+s.mreg*dt);if(this.leechB>0){const v=Math.min(this.leechB,this.maxHp*.09*dt);this.leechB-=v;this.hp=Math.min(this.maxHp,this.hp+v)}
+  if(this.ammo<this.ammoMax)this.ammo=Math.min(this.ammoMax,this.ammo+dt*s.aspd*(this.form?2:1)/this.wc.ammo[1]);
   if(this.shield>0){this.shieldT-=dt;if(this.shieldT<=0)this.shield=Math.max(0,this.shield-this.maxHp*.2*dt)}
   if(this.dodges<this.dodgeMax){this.dodgeT+=dt*(1+(s.cdr||0)/150);if(this.dodgeT>=1.7){this.dodgeT=0;this.dodges++}}else this.dodgeT=0;
   if(this.form>0){this.form-=dt;if(this.wings)this.wings.tick(dt);stage.form=Math.min(1,stage.form+dt*4);if(Math.random()<dt*38)fx.burst({x:this.x,y:1.1,z:this.z,n:1,tex:TEX.flame,c:[0xffb040,0xff2a00],s:[.8,.1],life:[.35,.7],spd:[.2,.8],up:[1.5,3],rad:.5,dy:.7,drag:1,k:1.3});if(this.form<=0)this.endForm()}else stage.form=Math.max(0,stage.form-dt*3);

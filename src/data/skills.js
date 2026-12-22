@@ -1,6 +1,6 @@
 // Active skills, part 1: Flame, Frost and Shadow (part 2 in skills2.js: Storm, Venom, Blood). Fields: see sim/skills.js.
 // Extra fields used by the Skills screen: rows:[[label, k (times the skill multiplier), evolution id that adds it]], s: one-line summary.
-// Path skills unlock by level (S.path); the other paths are taught by skill books (BOOKS, bookSkill, readBook below).
+// Every path skill is bought with skill points (buySkill below); the hero's own path (S.path) costs one point less each.
 import {skill,SK,learn,skM} from '../sim/skills.js';
 import {G} from '../sim/game.js';
 import {S,save} from '../core/state.js';
@@ -154,27 +154,24 @@ skill({id:'eclipse',n:'Eclipse',icon:'eclipse-flare',path:'shadow',lvl:20,el:'sh
 /* mechanics that skills hand out for a while */
 mech({sk_chorus:{cast(sk){const P=G.P,k=castOf('shades');for(const a of G.allies)if(a.kin==='shade'&&a.alive){const t=G.nearest(a.x,a.z,11);if(t)shoot({x:a.x,z:a.z,ang:angTo(a,t),spd:18,r:.4,life:.8,team:'p',el:'shadow',tgt:t,homing:4,fx:{s:.8,light:0},onHit:e=>{allyHit(a,e,{m:k*2.2,el:'shadow',tags:['spell']});return true}})}}}});
 const castOf=id=>SK[id].m*skM(id);
-/* ===================== paths, learning and skill books ===================== */
+/* ===================== paths and learning ===================== */
 export const PATHS={flame:{n:'Flame',el:'fire',icon:'flame',d:'Burn them, then make it spread.'},frost:{n:'Frost',el:'frost',icon:'snowflake-1',d:'Slow, freeze, shatter.'},shadow:{n:'Shadow',el:'shadow',icon:'evil-moon',d:'Strike from where they are not looking.'},storm:{n:'Storm',el:'storm',icon:'lightning-arc',d:'Leaping bolts and quick feet.'},venom:{n:'Venom',el:'poison',icon:'snake-bite',d:'Stack the doses and wait.'},blood:{n:'Blood',el:'phys',icon:'crossed-swords',d:'Your weapon does the talking.'}};
 export const pathSkills=p=>Object.values(SK).filter(k=>k.path===p).sort((a,b)=>a.lvl-b.lvl);
 STAT.skRank=['to the rank of all skills'];for(const p in PATHS)STAT['rk_'+PATHS[p].el]=['to the rank of '+PATHS[p].n+' skills'];
-/* own path: skills arrive with the level */
-export function syncPath(quiet){for(const k of pathSkills(S.path))if(k.lvl<=S.lv&&learn(k.id)){emit('skills');if(!quiet){emit('toast','New skill: '+k.n,'#ffc86a');sfx('learn')}}}
-on('levelup',()=>syncPath());on('area',()=>syncPath(1));
+/* learning: the hero picks every skill, from any path, for skill points. A path opens step by step: the later skills want a level and some skills of the same path first. */
+export const pathKnown=p=>pathSkills(p).filter(k=>S.skills[k.id]).length;
+export const learnCost=k=>(k.lvl>=20?3:k.lvl>=11?2:1)+(k.path===S.path?0:1);
+const STEP={5:1,11:2,20:3};
+/* why a skill cannot be learned yet, or '' */
+export function learnBar(k){if(S.lv<k.lvl)return'Level '+k.lvl;const n=(STEP[k.lvl]||0)-pathKnown(k.path);return n>0?`Learn ${n} more of ${PATHS[k.path].n} first`:''}
+export const canLearn=k=>!S.skills[k.id]&&!learnBar(k)&&S.spts>=learnCost(k);
+export function buySkill(id){const k=SK[id];if(!k||!k.path||!canLearn(k))return false;S.spts-=learnCost(k);learn(id);emit('skills');save();return true}
+/* skill points beyond the one each level brings: bosses, now and then an elite, a rich chest, and Odo */
+export const page=(n=1)=>{S.spts+=n;emit('toast',n>1?`Forgotten pages: +${n} skill points`:'A forgotten page: +1 skill point','#ffc86a');emit('skills');sfx('book');save()};
+on('bossDead',(f,r)=>{if(!S.flags['bk'+r]){S.flags['bk'+r]=1;G.later(.5,()=>page(2))}});
+on('kill',f=>{if((f.rank==='elite'||f.rank==='champ')&&!f.noLoot&&chance(S.flags.eb?.12:1)){S.flags.eb=1;G.later(.9,()=>page())}});
+on('chest',rich=>{if(rich&&chance(.1))G.later(.4,()=>page())});
+/* saves from the time of the skill books: each unread one becomes two points */
+on('state',()=>{const n=S.flags?.books|0;if(n){S.spts+=n*2;S.flags.books=0;delete S.flags.bookOf}});
 /* the packs some skills need are fetched early, so the first cast is instant */
 const PACK={drake:'cr_dragon',serpent:'cr_snake'};on('area',()=>{for(const id in PACK)if(S.skills[id])need(PACK[id])});
-/* other paths: skill books. BOOKS[id]={n,path,lvl,price}. S.flags.books = unread books in the bag (the Skills screen reads them: pick 1 of 3) */
-export const BOOKS={};const BN={flame:'Cinder Folio',frost:'Rime Folio',shadow:'Umbral Folio',storm:'Thunder Folio',venom:'Venom Folio',blood:'Iron Folio'};
-for(const k of Object.values(SK))if(k.path)BOOKS[k.id]={id:k.id,n:BN[k.path]+': '+k.n,path:k.path,lvl:k.lvl,price:Math.round(90*Math.pow(k.lvl,1.35)+110)};
-const open_=(lv,path)=>Object.values(BOOKS).filter(b=>!S.skills[b.id]&&(path?b.path===path:b.path!==S.path)&&b.lvl<=lv+2);
-/* a sensible skill the hero does not know yet (never from their own path, nothing far above their level); null when there is none */
-export function bookSkill({lv=S.lv,path,skip=[]}={}){let l=open_(lv,path).filter(b=>!skip.includes(b.id));if(!l.length)return null;const t=l.flatMap(b=>Array(b.lvl>lv-9?3:1).fill(b));return pick(t).id}
-export const books=()=>S.flags.books||0;
-export const addBook=(n=1)=>{S.flags.books=books()+n;emit('toast','Skill book found','#ffc86a');emit('skills');sfx('book')};
-/* three skills to choose from; the same three until the book is read */
-export function bookOffer(){let l=(S.flags.bookOf||[]).filter(id=>!S.skills[id]);while(l.length<3){const id=bookSkill({skip:l});if(!id)break;l.push(id)}return S.flags.bookOf=l}
-export function readBook(id){if(!books()||S.skills[id])return false;S.flags.books--;delete S.flags.bookOf;learn(id);emit('skills');save();return true}
-/* where books come from: every boss once, elites now and then, and a rich chest rarely */
-on('bossDead',(f,r)=>{if(!S.flags['bk'+r]){S.flags['bk'+r]=1;G.later(.5,()=>addBook())}});
-on('kill',f=>{if((f.rank==='elite'||f.rank==='champ')&&!f.noLoot&&bookSkill()&&chance(S.flags.eb?.09:1)){S.flags.eb=1;G.later(.9,()=>addBook())}});
-on('chest',rich=>{if(rich&&bookSkill()&&chance(.08))G.later(.4,()=>addBook())});

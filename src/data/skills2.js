@@ -1,4 +1,4 @@
-// Active skills, part 2: Storm, Venom and Blood. These paths are taught by skill books. Same fields as skills.js.
+// Active skills, part 2: Storm, Venom and Blood. Same fields as skills.js.
 import {skill,SK,skM} from '../sim/skills.js';
 import {G} from '../sim/game.js';
 import {S} from '../core/state.js';

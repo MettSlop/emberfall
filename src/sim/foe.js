@@ -1,6 +1,6 @@
 // Enemies. Pure data drives them (data/foes.js, data/bosses.js); this file is the brain and the attack engine.
 import {Actor} from './actor.js';
-import {G} from './game.js';
+import {G,diff} from './game.js';
 import {S} from '../core/state.js';
 import {POW} from './stats.js';
 import {hook,mx} from './mech.js';
@@ -17,12 +17,12 @@ import {sfx} from '../core/audio.js';
 const fd={x:0,z:0,d:0};
 /* bite: how much harder foes hit than the plain curve, matched to how fast the hero toughens (1.5x at level 1, 2.6x around 5, 2.35x from there on). tools/campaign.cjs shows the effect */
 const bite=l=>Math.max(l>8?2.35:1,1+1.3*(1-Math.exp(-l/2.6))*clamp((34-l)/29,0,1)+.55*Math.exp(-(((l-4.5)/3)**2)));
-export const foeHp=l=>30*POW(l)*(1+l*.045)*clamp(1-(l-24)*.012,.72,1), foeDmg=l=>(8.5+l*1.5)*Math.pow(1.045,l-1)*bite(l);
+export const foeHp=l=>30*POW(l)*(1+l*.045)*clamp(1-(l-24)*.012,.72,1)*(1.65+.25*(1-Math.exp(-(l-1)/7))), foeDmg=l=>(8.5+l*1.5)*Math.pow(1.045,l-1)*bite(l);
 export class Foe extends Actor{
  constructor(id,lv,o={}){const d=FOE[id];if(!d)throw Error('no foe '+id);const rank=o.rank||d.rank||'normal';const K={normal:[1,1,1],magic:[2.2,1.15,1.08],elite:[6.5,1.25,1.16],champ:[11,1.35,1.22],boss:[34,1.5,1]}[rank];
   super({team:'f',r:(d.r||.5)*K[2],hgt:(d.h||2.1)*K[2],mass:d.mass||1,walkN:d.anim?.walk||(d.model.rig?.startsWith('cr_')?'Walk':'Walking_A'),runN:d.anim?.run||(d.model.rig?.startsWith('cr_')?'Gallop':'Running_A'),idleN:d.anim?.idle||(d.model.rig?.startsWith('cr_')?'Idle':'Idle_A'),fly:d.fly||0});
-  Object.assign(this,{id,d,lv,rank,n:o.name||d.n,res:{...(d.res||{})},spd:(d.spd||3.4),dmgB:foeDmg(lv)*(d.dmg||1)*K[1]*(G.mod?.foeDmg||1),elite:rank==='elite'||rank==='champ',boss:rank==='boss',mods:[],cds:{},cur:null,awake:!!o.awake,grp:o.grp,owner:o.owner,noLoot:o.noLoot,home:null,strafe:Math.random()<.5?1:-1,think:Math.random()*.3,dr:0,seenT:0,phase:0,scaleB:(d.model.scale||1)*K[2]});
-  this.maxHp=this.hp=foeHp(lv)*(d.hp||1)*K[0]*(G.mod?.foeHp||1);if(d.guard)this.guardA=d.guard;if(this.elite||this.boss){this.stagMax=(d.stag||(this.boss?46:20));this.stag=0}
+  Object.assign(this,{id,d,lv,rank,n:o.name||d.n,res:{...(d.res||{})},spd:(d.spd||3.4),dmgB:foeDmg(lv)*(d.dmg||1)*K[1]*(G.mod?.foeDmg||1)*1.38*diff().dmg,elite:rank==='elite'||rank==='champ',boss:rank==='boss',mods:[],cds:{},cur:null,awake:!!o.awake,grp:o.grp,owner:o.owner,noLoot:o.noLoot,home:null,strafe:Math.random()<.5?1:-1,think:Math.random()*.3,dr:0,seenT:0,phase:0,scaleB:(d.model.scale||1)*K[2]});
+  this.maxHp=this.hp=foeHp(lv)*(d.hp||1)*K[0]*(G.mod?.foeHp||1)*diff().hp;if(d.guard)this.guardA=d.guard;if(this.elite||this.boss){this.stagMax=(d.stag||(this.boss?46:20));this.stag=0}
   const m=this.model(makeActor(d.model));this.baseTint=d.model.tint;m.root.scale.setScalar(this.scaleB);if(d.glow)m.mat.u.uGlow.value.set(...d.glow);
   if(o.mods)for(const k of o.mods)this.addMod(k);this.atks=d.atk;if(this.boss&&d.phases)this.atks=d.phases[0].atk||d.atk;this.A.loop(this.idleN);if(d.init)d.init(this)}
  addMod(k){const m=FOEMOD[k];if(!m||this.mods.includes(k))return;this.mods.push(k);if(m.hp){this.maxHp*=m.hp;this.hp=this.maxHp}if(m.dmg)this.dmgB*=m.dmg;if(m.spd)this.spd*=m.spd;if(m.dr)this.dr=1-(1-this.dr)*(1-m.dr);if(m.res)for(const e in m.res)this.res[e]=(this.res[e]||0)+m.res[e];if(m.init)m.init(this);this.aura=m.c}
@@ -38,7 +38,7 @@ export class Foe extends Actor{
   if(!h.devour&&!this.boss&&!this.faltered&&!this.d.noFalter&&!G.P.form&&this.d.summoned!==1){const p=this.elite?1:.14+(G.P.s.falter||0)/100;if(chance(p)){this.faltered=1;this.hp=1;this.cancel();this.falter();sfx('falter',this);return}}
   if(this.boss&&!h.final&&this.d.onDeath&&this.d.onDeath(this,h)===false)return;
   this.alive=false;this.hp=0;this.cancel();clearStatus(this,'freeze');for(const m of this.mods)FOEMOD[m].die&&FOEMOD[m].die(this);if(this.d.die)this.d.die(this);S.st.kills++;S.codex[this.id]=(S.codex[this.id]||0)+1;
-  const P=G.P,K={normal:1,magic:2.2,elite:7,champ:12,boss:40}[this.rank];if(!this.noLoot){gainXp((8+this.lv*2.3)*Math.pow(1.035,this.lv)*K*(this.d.xp||1)*clamp(1+(this.lv-S.lv)*.13,.25,2.4));dropFrom(this)}
+  const P=G.P,K={normal:1,magic:2.2,elite:7,champ:12,boss:40}[this.rank];if(!this.noLoot){gainXp((8+this.lv*2.3)*Math.pow(1.035,this.lv)*K*diff().xp*(this.d.xp||1)*clamp(1+(this.lv-S.lv)*.13,.25,2.4));dropFrom(this)}
   if(!h.devour)P.feed(this.elite?12:this.boss?60:2.6);if(P.s.onKillHp)P.heal(P.s.onKillHp);if(P.s.onKillMp)P.gain(P.s.onKillMp);if(P.form)P.form=Math.min(P.formT||10,P.form+.35);hook('kill',this,h);emit('kill',this,h);
   G.foes.splice(G.foes.indexOf(this),1);G.dead.push(this);this.deadT=0;this.shatter=has(this,'freeze');const a=this.d.anim?.die||(this.A.rig.startsWith('cr_')?'Death':this.A.has('Skeletons_Death')&&/skeleton/.test(this.id+this.d.model.parts)?'Skeletons_Death':chance(.5)&&this.A.has('Death_B')?'Death_B':'Death_A');this.A.shot(a,{hold:true,dur:h.devour?1.2:.8});const g=h.ang??angTo(P,this);this.dk=(h.crit?9:5)/this.mass*(this.boss?0:1);this.da=g;
   fx.burst({x:this.x,y:1,z:this.z,n:this.elite?16:7,tex:TEX.glow,c:[0xffa050,0xff3a10],s:[.25,.03],life:[.4,.9],spd:[1,5],up:[1,4],grav:6,k:1.6});sfx(this.d.dieS||'die_foe',this);if(this.elite){G.slow(.3,.35);fx.shake(.5)}}
@@ -61,7 +61,7 @@ export class Foe extends Actor{
    if(any&&(this.boss||this.elite||G.token(this))){this.begin(this.atks[+wpick(l)]);if(this.cur){this.anim(dt);return}}}
   // movement
   const keep=this.d.keep||0,near=keep?keep:Math.max(.25,Math.min(...this.atks.map(a=>a.max??2))*.55);let a,sp=this.spd*this.slowK*(this.boss?1:G.mod?.foeSpd||1);const mv=this.d.move&&this.d.move(this,dt,tgt,d,see);  // move(f,dt,target,gap,sees) -> {a:heading,k:speed factor,face} overrides the default approach
-  if(mv){a=mv.a;sp*=mv.k??1}else if(keep&&d<keep*.6&&see){a=angTo(tgt,this)+this.strafe*.5;sp*=.85}else if(d>near||!see){if(see)a=angTo(this,tgt);else if(G.level.flowDir(this.x,this.z,fd))a=Math.atan2(fd.x,fd.z);else a=angTo(this,tgt)}else{a=angTo(this,tgt)+this.strafe*1.5;sp*=keep?.5:.32;if(chance(dt*.4))this.strafe*=-1}
+  if(mv){a=mv.a;sp*=mv.k??1}else if(keep&&d<keep*.6&&see){a=angTo(tgt,this)+this.strafe*.5;sp*=.85}else if(d>near||!see){if(d>4&&!this.boss&&sp>1)sp=Math.max(sp,Math.min(sp*1.5,5.3*this.slowK));if(see)a=angTo(this,tgt);else if(G.level.flowDir(this.x,this.z,fd))a=Math.atan2(fd.x,fd.z);else a=angTo(this,tgt)}else{a=angTo(this,tgt)+this.strafe*1.5;sp*=keep?.5:.32;if(chance(dt*.4))this.strafe*=-1}
   let vx=Math.sin(a)*sp,vz=Math.cos(a)*sp;for(const f of G.foes)if(f!==this){const dx=this.x-f.x,dz=this.z-f.z,q=dx*dx+dz*dz,m=(this.r+f.r)*1.15;if(q<m*m&&q>1e-5){const s=Math.sqrt(q),k=(m-s)/m*7;vx+=dx/s*k;vz+=dz/s*k}}
   const pd=Math.hypot(this.x-P.x,this.z-P.z),pm=this.r+P.r;if(pd<pm&&pd>.01){vx+=(this.x-P.x)/pd*5;vz+=(this.z-P.z)/pd*5}
   this.face(mv?.face??(see&&d<8?angTo(this,tgt):a),dt,this.d.turn||8);this.step(dt,vx,vz);this.loco(Math.hypot(vx,vz)*(this.d.locoK||1));this.anim(dt)}

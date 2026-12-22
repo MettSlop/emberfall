@@ -5,7 +5,8 @@ import {S,save,wipe} from '../core/state.js';
 import {dropHero,heroes,heroCode,takeCode} from '../core/slots.js';
 import {stage,setQuality} from '../gfx/stage.js';
 import {vol,sfx,buzz,music,musicNow} from '../core/audio.js';
-import {on} from '../core/util.js';
+import {on,emit} from '../core/util.js';
+import {DIFF} from '../sim/game.js';
 import {RAR} from '../data/items.js';
 /* push S.opt into the parts that don't read it themselves */
 export function applyOpts(){const o=S.opt;stage.shakeK=o.shake??1;vol();document.body.classList.toggle('lefty',!!o.lefty);if(stage.r&&o.q>=0&&stage.q!==o.q)setQuality(o.q)}
@@ -23,7 +24,7 @@ function carry(){const L=heroes().filter(Boolean),out=h('p.dimp',{role:'status'}
 export function settingsBody({title}={}){const o=S.opt;return[
  h('h3','Sound'),row('Music',slider('mus',()=>vol())),row('Effects',slider('sfx',d=>{vol();if(d)sfx('coin')})),row('Vibration',flip('vib',v=>v&&buzz(30))),
  h('h3','Picture'),row('Quality',seg({'-1':'Auto',0:'Low',1:'Mid',2:'High'},o.q,v=>{o.q=+v;setQuality(o.q<0?1:o.q);save()}),'Auto follows your phone'),row('Screen shake',slider('shake',()=>{stage.shakeK=S.opt.shake})),row('Damage numbers',flip('num')),
- h('h3','Play'),row('Buttons',flip('lefty',0,['Right hand','Left hand'])),
+ h('h3','Play'),title?'':row('The world is',seg(Object.fromEntries(DIFF.map((d,i)=>[i,d.n])),S.diff??1,v=>{S.diff=+v;save();emit('toast',['Foes are weaker. Less gold and experience.','The world as it is meant to be.','Foes are far stronger. More gold, experience and rare finds.'][v])}),'Counts for foes you meet from now on'),row('Buttons',flip('lefty',0,['Right hand','Left hand'])),
  row('Pick up',seg({0:'All',1:RAR[1]?.n||'Fine',2:RAR[2]?.n||'Rare'},o.filter||0,v=>{o.filter=+v;save()}),'And better. The rest turns to gold'),
  title?'':h('div.row',btn('Save and go to title',async()=>{const m=await import('./title.js');closeScreen();m.toTitle()},'ghost')),
  h('div.tmin',h('button.lnk',{tap:credits},icon('quill-ink'),'Credits'),title?h('button.lnk',{tap:carry},icon('journey'),'Move a hero'):h('button.lnk.red',{tap:async()=>{if(await ask(`Let ${S.name||'this hero'} go cold? Level ${S.lv}, everything they carry, gone for good.`,{yes:'Let go',no:'Keep'})){const m=await import('./title.js');closeScreen();const i=S.slot||0;dropHero(i);m.toTitle()}}},icon('trash-can'),'Delete this hero'))]}

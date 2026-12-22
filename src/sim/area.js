@@ -27,7 +27,7 @@ export function spawnPack(room,table,n,o={}){const id=o.id||wpick(table),l=[];fo
 export const elite=(room,id,o={})=>{const n=G.area.lv>=22?3:G.area.lv>=8?2:1;const s=o.at||freeSpot(room,.3);return G.spawn(id,s.x,s.z,{rank:'elite',mods:shuffle(Object.keys(FOEMOD)).slice(0,n),grp:room.i,...o})};
 /* ---- encounters: ENC.id={start(e), update(e,dt), done?} e={room,type,st:'idle'|'on'|'done',foes:[]} ---- */
 export const ENC={
- pack:{start(e){const r=e.room.r;e.foes=spawnPack(e.room,e.t,RI(3,4)+Math.round((r-7)*.6),{mix:1,magic:chance(.35)});e.st='on'},update(e){if(!e.foes.some(f=>f.alive))e.st='done'}},
+ pack:{start(e){const r=e.room.r;e.foes=spawnPack(e.room,e.t,RI(3,4)+(G.area.lv>7)+Math.round((r-7)*.6),{mix:1,magic:chance(.35)});e.st='on'},update(e){if(!e.foes.some(f=>f.alive))e.st='done'}},
  ambush:{start(){},update(e){if(e.st==='idle'&&dist(G.P,e.room)<e.room.r*.55){e.st='on';e.wave=0;e.max=G.area.lv>10?3:2;seal(e.room);emit('ambush');sfx('ambush');next(e)}else if(e.st==='on'){if(!e.wait&&e.foes.filter(f=>f.alive).length<=(e.wave<e.max?1:0)){if(e.wave<e.max){e.wait=1;G.later(.7,()=>{e.wait=0;next(e)})}else if(!e.foes.some(f=>f.alive)){e.st='done';unseal();reward(e.room)}}}}},
  guard:{start(e){e.foes=[elite(e.room,pick(e.el)),...spawnPack(e.room,e.t,RI(2,3),{mix:1})];e.st='on'},update(e){if(!e.foes.some(f=>f.alive))e.st='done'}}};
 function next(e){e.wave++;const n=RI(3,4)+Math.round((e.room.r-7)*.4);for(let i=0;i<n;i++)G.later(i*.12,()=>{const s=freeSpot(e.room,.75);if(dist(s,G.P)<2.5){s.x+=3}const last=e.wave===e.max&&i===0;e.foes.push(G.spawn(wpick(e.t),s.x,s.z,{awake:1,rise:1,rank:last?'magic':undefined,mods:last?[pick(Object.keys(FOEMOD))]:[]}))})}

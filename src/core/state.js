@@ -8,6 +8,7 @@ export const fresh=()=>({v:4,made:0,name:'',lv:1,xp:0,gold:0,ess:0,pots:3,mat:{}
  gear:{},bag:[],stash:[],tree:[],pts:0,asc:null,   // pts = unspent passive points
  skills:{},slots:[null,null,null,null],psk:{},pslots:[null,null,null],spts:0, // spts = unspent skill points
  souls:[],k:0,flags:{},story:'pro0',seen:{},cleared:0,area:null,town:1,wp:{},  // cleared = regions beaten
+ diff:1,                                  // 0 Kind, 1 Grim, 2 Merciless (sim/foe.js DIFF)
  comp:null,comps:{},bond:{},quests:{},lore:[],spire:{best:0},codex:{},uniqs:{},
  st:{kills:0,devour:0,deaths:0,time:0,crit:0,gold:0,dodge:0,bosses:0},
  opt:{q:-1,mus:.6,sfx:.9,shake:1,num:1,auto:0,lefty:0,filter:0,vib:1,tut:{}}});
