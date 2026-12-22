@@ -230,3 +230,53 @@ let flag=null;const mkFlag=()=>{const P=[],N=[],C=[],I=[],add=(g,c)=>{const o=P.
 const flagAt=q=>{const f=flag||(flag=mkFlag()),k=Math.min(1,q.age/.18),end=clamp((q.t-q.age)/.3,0,1);if(f.parent!==stage.scene)stage.scene.add(f);f.at=G.time;f.visible=true;f.position.set(q.x,H(q.x,q.z)+(1-k*k)*5-(1-end)*3.4,q.z);f.rotation.set(Math.sin(G.time*2.1)*.02,.25+Math.sin(G.time*1.7)*.1,Math.sin(G.time*1.3)*.025)};
 const near5=()=>{const b=mem().ban;return b&&b.t>G.time&&dist(b,G.P)<5.5};
 const cry=()=>{if(!ready('cry',12))return;const P=G.P;fx.ring({x:P.x,z:P.z,r:7,c:0xffb468,t:.6});fx.ring({x:P.x,z:P.z,r:5,c:0xffffff,t:.4});fx.shake(.5);word(P,'Warcry',0xffd090,22);sfx('roar',P);for(const f of G.near(P.x,P.z,7))if(!f.boss)f.stun=Math.max(f.stun,f.elite?.7:1.5);P.buff('cry',6,{dmg:40},{icon:'shouting',name:'Warcry'})};
+/* ===== blessings of the constellations (texts in stars.js) ===== */
+const buffC=(id,t,s,icon,name,max=1)=>G.P.buff('c_'+id,t,s,{icon,name,max});
+const burstAt=(f,r,m,el,o)=>{const x=f.x,z=f.z;G.later(.08,()=>{fx.boom(x,z,r,el,{sh:.25});blast(x,z,r,m,el,o)})};
+mech({
+ /* The Tortoise */
+ c_shell:{take(h,n,P){if(h.dot||h.debt||!ready('c_shell',8))return;h.dmg=0;fx.ring({x:P.x,z:P.z,r:2.2,c:0xb8d89a,t:.4});word(P,'Shell',0xc8e8a8);sfx('block',P)}},
+ c_slide:{dodge(P){G.later(.34,()=>{if(!P.alive)return;fx.boom(P.x,P.z,3.5,'ember',{sh:.4});blast(P.x,P.z,3.5,2,'phys',{kb:4})})}},
+ c_growth:{tick(dt,n){const P=G.P;if(Math.hypot(P.vx,P.vz)>.5)return;if(mx('k_mind'))P.mp=Math.min(P.s.maxMp,P.mp+P.s.maxMp*.0125*dt);else P.hp=Math.min(P.maxHp,P.hp+P.maxHp*.025*dt)}},
+ /* The Sword */
+ c_duel:{pre(h){if(own(h)&&G.near(G.P.x,G.P.z,7).length===1)h.more*=1.3}},
+ c_rhythm:{kill(){buffC('rhythm',6,{atkSpd:5},'drum','Red Rhythm',8)}},
+ c_second:{swing(q){if(q.st.echo||!count('c_second',4))return;const P=G.P;fx.slash({x:P.x,z:P.z,y:1.1,ang:q.ang,r:3.2,arc:6.2,c:0xffb070,c2:0xffffff,t:.32});blast(P.x,P.z,3.2,1.8,'phys',{kb:2})}},
+ /* The Maw */
+ c_feast:{kill(f){if(G.P.form>0)burstAt(f,3,1.6,'fire',{st:{burn:1},kb:2})}},
+ c_stomach:{devour(){shield(.3)}},
+ c_bite:{hurt(o){const f=o.src;if(!f?.alive||!ready('c_bite',.25))return;G.later(.02,()=>{fx.slash({x:f.x,z:f.z,y:1.1,ang:R(0,TAU),r:1.4,arc:2.6,c:0xff4030,c2:0xffffff,t:.24,tilt:.5});one(f,1.1,'phys',{st:{bleed:1}})})},devour(){heal(1)}},
+ /* The Crown */
+ c_wealth:{pre(h){if(own(h))h.more*=1+Math.min(30,Math.floor(S.gold/1500))/100}},
+ c_guard:{take(h){const m=pool()*.25;if(!h.dot&&!h.debt&&h.dmg>m)h.dmg=m}},
+ c_collect:{kill(f){if((f.rank==='elite'||f.rank==='champ')&&!f.noLoot&&chance(.4))drop({x:f.x,z:f.z,item:genItem({lv:f.lv,min:2})})}},
+ /* The Wolf */
+ c_litter:{tick:wispTick,kill(){lightWisp(10,3)}},
+ c_scent:{kill(){buffC('scent',4,{more_dmg:18,moveSpd:15},'bloody-stash','Scent of Blood')}},
+ c_old:{low(P){if(!ready('c_old',45))return;heal(.25);for(const f of G.near(P.x,P.z,7))if(!f.boss)addStatus(f,'fear',f.elite?1.5:3,0,P);fx.ring({x:P.x,z:P.z,r:7,c:0xa3b8dc,t:.6});word(P,'Old Wolf',0xc8d8f8,20);sfx('roar',P)}},
+ /* The Thunderbird */
+ c_wings:{tick(){const P=G.P,m=mem();if(m.wx!==undefined){const d=Math.hypot(P.x-m.wx,P.z-m.wz);if(d<4)m.wd=(m.wd||0)+d}m.wx=P.x;m.wz=P.z;if(!(m.wd>=9))return;const f=G.nearest(P.x,P.z,9);if(f?.awake){m.wd=0;bolt(f.x,f.z,1.4,1.7)}}},
+ c_cast:{cast(sk,n,x){if(x?.echo||!count('c_cast',3))return;const P=G.P,f=P.tgt?.alive?P.tgt:G.nearest(P.x,P.z,10);if(f)G.later(.25,()=>bolt(f.x,f.z,2.5,2.6))}},
+ c_full:{pre(h){if(own(h)&&G.P.mp>G.P.s.maxMp*.7)h.more*=1.25}},
+ /* The Pyre */
+ c_draft:{kill(f){if(has(f,'burn'))burstAt(f,3,1.5,'fire',{kb:2})}},
+ c_first:{pre(h){const t=h.tgt;if(!own(h)||t.c1st)return;t.c1st=1;h.more*=2;h.st={...h.st,burn:1}}},
+ c_falling:{tick(){const l=awake(G.P,9);if(l.length&&ready('c_fall',5)){const f=pick(l);starfall(f.x,f.z,2.4,2.4)}}},
+ /* The Winter Stag */
+ c_step:{dodge(P){fx.boom(P.x,P.z,3.5,'frost',{sh:.15});blast(P.x,P.z,3.5,.9,'frost',{st:{chill:2.4}})}},
+ c_hoar:{pre(h){if(own(h)&&(has(h.tgt,'chill')||has(h.tgt,'freeze')))h.more*=1.22}},
+ c_lake:{take(h){if(!h.dot&&!h.debt&&h.dmg<pool()*.05)h.dmg=0}},
+ /* The Raven */
+ c_seventh:{pre(h){if(!own(h)||!count('c_sev',7))return;h.crit=true;h.more*=1.7}},
+ c_cloak:{crit(){if(ready('c_cloak',.5))shield(.03,5)}},
+ c_hours:{crit(){if(!ready('c_hours',.33))return;const c=G.P.cds;for(const id in c)c[id]-=.4}},
+ /* The Hare */
+ c_spring:{dodge(){mem().spring=1},pre(h){if(!own(h)||!mem().spring)return;mem().spring=0;h.more*=1.9;word(h.tgt,'Spring',0xa8f0d0)}},
+ c_breeze:{take(h,n,P){if(!h.debt&&Math.hypot(P.vx,P.vz)>2)h.dmg*=.78}},
+ /* The Serpent */
+ c_gland:{pre(h){if(own(h)&&has(h.tgt,'poison'))h.more*=1.2}},
+ c_shed:{tick(){const P=G.P,bad=Object.keys(P.st).filter(k=>P.st[k].t>0);if(!bad.length&&P.hp>=P.maxHp||!ready('c_shed',12))return;for(const k of bad)clearStatus(P,k);heal(.12);fx.burst({x:P.x,y:1,z:P.z,n:10,tex:TEX.leaf||TEX.glow,c:[0xb0e080,0x3a6020],s:[.35,.05],life:[.5,1],spd:[1,3],up:[1,3],k:1.5})}},
+ c_tongue:{kill(f){if(has(f,'poison')||has(f,'bleed'))heal(.05)}},
+ /* The Bow */
+ c_long:{pre(h){if(own(h)&&dist(h.tgt,G.P)>6)h.more*=1.3}},
+ c_stray:{kill(){const P=G.P,f=G.nearest(P.x,P.z,12);if(!f?.awake)return;shoot({x:P.x,z:P.z,ang:angTo(P,f),spd:18,r:.4,life:1.2,homing:7,team:'p',tgt:f,fx:{tex:TEX.shard,s:.9,rot:0,c:0xffc8a0,light:0},hit:{...best(),m:1.3,proc:1,tags:['proj'],kb:1}})}}});

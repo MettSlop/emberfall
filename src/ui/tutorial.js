@@ -19,6 +19,8 @@ export const HINT={
  move:{t:'Drag here to walk',art:'stick',on:()=>null,when:()=>G.time>1.2,done:()=>m.walk>4},
  attack:{t:'Tap to strike. Keep tapping for a combo.',art:'tap',on:()=>hudEl.atk,when:()=>S.opt.tut.move&&near(7),keep:2.5,done:()=>m.hold>=3},
  skill:{t:'Your ember knows a trick. Try it.',art:'tap',on:()=>hudEl.sk&&hudEl.sk[S.slots.findIndex(Boolean)],when:()=>S.opt.tut.attack&&S.slots.some(Boolean)&&near(8),keep:2.5,done:()=>m.cast},
+ ammo:{t:'Empty. Your shots return by themselves, so use a skill.',art:'tap',on:()=>hudEl.sk&&hudEl.sk[S.slots.findIndex(Boolean)],when:()=>S.opt.tut.skill&&G.P.ammoMax>0&&!(G.P.form>0)&&G.P.ammo<1&&near(9),keep:2.6,done:()=>G.P.ammo>=2},
+ mote:{t:'Blue motes are Mana. Walk over them.',art:'stick',on:()=>null,when:()=>S.opt.tut.skill&&G.P.mp<G.P.s.maxMp*.85&&G.drops.some(d=>d.mote&&d.land),keep:2.4,done:()=>!G.drops.some(d=>d.mote)},
  equip:{t:'You found something. Put it on.',art:'tap',on:()=>hudEl.menu,when:()=>S.bag.some(i=>i.nw)&&calm(),keep:2,done:()=>m.gear},
  points:{t:'You grew. Spend your points.',art:'tap',on:()=>hudEl.menu,when:()=>S.pts+S.spts>0&&S.lv>1&&S.opt.tut.move&&calm(),keep:2,done:()=>S.pts+S.spts<m.pts}};
 /* doing it unasked counts as knowing it */

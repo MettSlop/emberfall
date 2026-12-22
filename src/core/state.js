@@ -6,6 +6,7 @@ export const fresh=()=>({v:4,made:0,name:'',lv:1,xp:0,gold:0,ess:0,pots:3,mat:{}
  origin:'soldier',path:'flame',look:{head:'rogue/Head',hair:0,cape:0,skin:0,build:0},
  attr:{str:0,int:0,agi:0,vit:0},          // permanent story/quest bonuses on top of level + gear + tree
  gear:{},bag:[],stash:[],tree:[],pts:0,asc:null,   // pts = unspent passive points
+ fs:[],sock:{},bless:{},                  // fallen stars, which hollow star holds which, chosen blessings (data/tree.js)
  skills:{},slots:[null,null,null,null],psk:{},pslots:[null,null,null],spts:0, // spts = unspent skill points
  souls:[],k:0,flags:{},story:'pro0',seen:{},cleared:0,area:null,town:1,wp:{},  // cleared = regions beaten
  diff:1,                                  // 0 Kind, 1 Grim, 2 Merciless (sim/foe.js DIFF)

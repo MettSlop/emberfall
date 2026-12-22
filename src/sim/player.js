@@ -101,5 +101,5 @@ export class Player extends Actor{
  devTgt(){let b=null,bd=5.2;for(const f of G.foes)if(f.alive&&f.faltering&&!f.held){const d=dist(this,f)-f.r;if(d<bd){bd=d;b=f}}return b}
 }
 /* ---- experience ---- */
-export function gainXp(v){const P=G.P;v=Math.round(v*(1+(P.s.xpPct||0)/100));S.xp+=v;let up=0;while(S.xp>=xpNeed(S.lv)&&S.lv<100){S.xp-=xpNeed(S.lv);S.lv++;S.pts++;S.spts++;up++}if(up){P.recalc();P.hp=P.maxHp;P.mp=P.s.maxMp;P.levelFx();emit('levelup',S.lv);save()}emit('xp',v)}
+export function gainXp(v){const P=G.P;v=Math.round(v*(1+(P.s.xpPct||0)/100));S.xp+=v;let up=0;while(S.xp>=xpNeed(S.lv)&&S.lv<100){S.xp-=xpNeed(S.lv);S.lv++;S.pts+=S.lv%3?1:2;S.spts++;up++}if(up){P.recalc();P.hp=P.maxHp;P.mp=P.s.maxMp;P.levelFx();emit('levelup',S.lv);save()}emit('xp',v)}
 Player.prototype.levelFx=function(){sfx('levelup');fx.ring({x:this.x,z:this.z,r:6,c:0xffd27a,t:.8});fx.ring({x:this.x,z:this.z,r:3.5,c:0xffffff,t:.5});fx.flash(this.x,this.z,0xffc060,22,14,.7);for(let i=0;i<3;i++)G.later(i*.12,()=>fx.burst({x:this.x,y:.2,z:this.z,n:14,tex:[TEX.star,TEX.glow],c:[0xffffff,0xffa030],s:[.6,.05],life:[.7,1.2],spd:[.5,1.4],up:[3,7],rad:1,k:1.8}));fx.beam({ax:this.x,az:this.z,ay:0,bx:this.x,bz:this.z,by:14,c:0xffc060,w:1.1,t:.8});G.later(.05,()=>area(this,{x:this.x,z:this.z,r:5,m:1.5,el:'fire',tags:['spell','area'],kb:4,proc:1}))};

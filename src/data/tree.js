@@ -2,11 +2,13 @@
 // Content only: stars, their stats and texts, the layout, and the allocation rules. Mechanics (t_*, k_*, a_*) live in tree_mech.js.
 //  small star  {fx}: one stat.   notable (N below) and keystone (K below): {n,icon,d:text,fx:stats,mx:mechanics (default {t_id:1} / {k_id:1})}
 //  constellation: fig(id,name,colour,figure icon,[x,y],{rot,flip},stars,lines). Star coordinates sit on the figure, 0..500.
-//  S.tree = ids of lit stars. S.asc = {id,n:[ids]}.
+//  dark stars (t:'d'), hollow stars (t:'h', sockets for fallen stars) and the constellations' blessings: content in stars.js, rules here.
+//  S.tree = ids of lit stars. S.asc = {id,n:[ids]}. S.fs = fallen stars you own, S.sock = {hollow id: fallen star id}, S.bless = {constellation: 0..2}.
 import {S,save} from '../core/state.js';
 import {addSource,STAT,POW} from '../sim/stats.js';
 import {G} from '../sim/game.js';
 import {on,emit} from '../core/util.js';
+import {DARK,HOLLOW,BLESS,BLESS_N,REACH,genStar,crushGold} from './stars.js';
 STAT.pen??=['of enemy resistance ignored','%'];STAT.chain??=['bounce for your projectiles'];STAT.regenPct=['of Life regenerated per second','%',1];
 export const ASC_LV=[12,25,35,45];
 /* ================= notables ================= */
@@ -178,6 +180,9 @@ road('r1','mw0',[{hunger:15},{hpPct:7}],16);road('sw4','bo0',[{agi:10},{attack:1
 road('wo1','cr1',[{all:4},{gold:20}],-24);road('wo0','mw13',[{minion:18},'meal'],-34);road('cr0','mw10',[{potP:20},'toast'],20);road('cr2','th8',[{castSpd:6},{mf:12}],-24);road('th2','mw7',[{storm:14},{formT:15}],-28);
 road('th0','py4',[{castSpd:6},{int:10}],30);road('mw5','py2',['heart',{fire:14}],-30);road('mw2','to0',[{hunger:15},{hpPct:7}],22);road('py12','st11',['alch'],-30);road('st6','ha2',[{evade:4}],16);
 road('st0','ra1',['weave',{crit:4}],24);road('ra7','se0',[{dot:14}],14);road('bo9','se12',['barb'],-16);road('ha13','se1',[{agi:10},{poison:14}],26);road('r4','bo0',[{proj:12},{agi:10},{atkSpd:5}],36);road('ra11','ha0',[{critMul:16},{evade:4}],20);
+/* stars with a price, one beside each constellation, and the hollow ones between them */
+for(const F of FIGS){const [x,y,l,n,icon,fx,d]=DARK[F.id],o=node({id:'d'+F.id,x,y,t:'d',n,icon,fx,d,fig:F});F.nodes.push(o);for(const k of l.split(' '))link(o.id,k,'f')}
+HOLLOW.forEach(([x,y,l],i)=>{node({id:'h'+i,x,y,t:'h',n:'Hollow Star',icon:'star-swirl',fx:{},d:'It went out long ago. Set a fallen star into it and it changes every star in its reach.'});for(const k of l.split(' '))link('h'+i,k,'r')});
 /* ================= ascendancies: six stars in the Ember Heart. Six nodes, four points (levels 12, 25, 35, 45) ================= */
 const asc=(n,c,icon,pitch,nodes)=>({n,c,icon,pitch,nodes});
 export const ASC={
@@ -228,19 +233,39 @@ for(const id in ASC){const A=ASC[id];A.id=id;A.nodes=A.nodes.map(([k,n,icon,d,mx
 /* ================= rules ================= */
 export const startId=()=>O[S.origin]?S.origin:'soldier';
 export const lit=id=>id===startId()||S.tree.includes(id);
-export const reachable=n=>!lit(n.id)&&n.l.some(lit);
+/* fallen stars at work: [{h: hollow star, q: fallen star, in: stars within reach}] */
+let sk=null;export const sockets=()=>sk||(sk=S.tree.filter(id=>TREE[id]?.t==='h'&&S.sock?.[id]).map(id=>({h:TREE[id],q:S.fs.find(q=>q.id===S.sock[id])})).filter(o=>o.q).map(o=>({...o,in:within(o.h,o.q.rad)})));
+export const within=(h,rad)=>NODES.filter(n=>n!==h&&n.t!=='h'&&n.t!=='o'&&Math.hypot(n.x-h.x,n.y-h.y)<=REACH[rad]);
+/* neighbours of a lit star; a Wandering star opens everything in its reach */
+const nb=id=>{if(TREE[id].t!=='h')return TREE[id].l;const o=sockets().find(o=>o.h.id===id&&o.q.m[0]==='free');return o?[...TREE[id].l,...o.in.map(n=>n.id)]:TREE[id].l};
+export const nbOf=nb;
+/* the lit star a star hangs on */
+export const hangs=id=>TREE[id].l.find(lit)||sockets().find(o=>o.q.m[0]==='free'&&o.in.some(n=>n.id===id))?.h.id;
+export const reachable=n=>!lit(n.id)&&!!hangs(n.id);
 /* shortest road from the lit sky to a star: [ids], the star last. Keystones are not used as stepping stones. */
-export function pathTo(id){if(lit(id))return[];const from={},q=[];for(const n of NODES)if(lit(n.id)){from[n.id]=null;q.push(n.id)}for(let i=0;i<q.length;i++){const c=q[i];if(c===id)break;if(i&&TREE[c].t==='k'&&!lit(c))continue;for(const m of TREE[c].l)if(!(m in from)){from[m]=c;q.push(m)}}if(!(id in from))return null;const p=[];let c=id;while(c&&!lit(c)){p.unshift(c);c=from[c]}return p}
+export function pathTo(id){if(lit(id))return[];const from={},q=[];for(const n of NODES)if(lit(n.id)){from[n.id]=null;q.push(n.id)}for(let i=0;i<q.length;i++){const c=q[i];if(c===id)break;if(i&&TREE[c].t==='k'&&!lit(c))continue;for(const m of lit(c)?nb(c):TREE[c].l)if(!(m in from)){from[m]=c;q.push(m)}}if(!(id in from))return null;const p=[];let c=id;while(c&&!lit(c)){p.unshift(c);c=from[c]}return p}
 export const refundCost=()=>Math.round(10*S.lv*(1+.04*S.lv));
 /* everything stays connected without it? */
-const holds=skip=>{const seen=new Set([startId()]),q=[startId()];while(q.length)for(const m of TREE[q.pop()].l)if(m!==skip&&!seen.has(m)&&lit(m)){seen.add(m);q.push(m)}return seen};
+const holds=skip=>{const seen=new Set([startId()]),q=[startId()];while(q.length)for(const m of nb(q.pop()))if(m!==skip&&!seen.has(m)&&lit(m)){seen.add(m);q.push(m)}return seen};
 export const canRefund=id=>S.tree.includes(id)&&holds(id).size===S.tree.length;
-let cache=null;const changed=()=>{cache=null;if(G.P)G.P.recalc();save();emit('tree')};
+let cache=null;const changed=()=>{cache=sk=tch=null;if(G.P)G.P.recalc();save();emit('tree')};
 /* the look of an ascendancy: undone before another is chosen (tree_mech.js sets both every tick) */
 const plain=()=>{const P=G.P;if(!P)return;P.wel=undefined;if(P.A)P.A.mat.u.uGlow.value.set(0,0,0)};
 export function take(ids){for(const id of ids){if(S.pts<1||!reachable(TREE[id]))break;S.pts--;S.tree.push(id)}changed()}
-export function refund(id,free){const c=free?0:refundCost();if(S.gold<c||!canRefund(id))return false;S.gold-=c;S.tree.splice(S.tree.indexOf(id),1);S.pts++;changed();return true}
-export function refundAll(){const c=refundCost()*S.tree.length;if(S.gold<c||!S.tree.length)return false;S.gold-=c;S.pts+=S.tree.length;S.tree=[];changed();return true}
+export function refund(id,free){const c=free?0:refundCost();if(S.gold<c||!canRefund(id))return false;S.gold-=c;S.tree.splice(S.tree.indexOf(id),1);S.pts++;delete S.sock[id];changed();return true}
+/* ---- fallen stars ---- */
+export const inSky=q=>Object.keys(S.sock).find(h=>S.sock[h]===q.id);
+/* could this hollow star be emptied without leaving others hanging in the air? */
+export function canEmpty(h){const v=S.sock[h];if(!v)return true;S.sock[h]=0;sk=null;const ok=holds().size===S.tree.length+1;S.sock[h]=v;sk=null;return ok}
+export function setStar(h,q){if(!canEmpty(h)||q&&inSky(q)&&!canEmpty(inSky(q)))return false;if(q){const o=inSky(q);if(o)delete S.sock[o]}if(q)S.sock[h]=q.id;else delete S.sock[h];changed();return true}
+export function crushStar(q){if(inSky(q))return 0;const v=crushGold(q);S.fs.splice(S.fs.indexOf(q),1);S.gold+=v;save();return v}
+/* ---- blessings ---- */
+export const litIn=F=>F.nodes.filter(n=>lit(n.id)).length;
+export const blessed=F=>litIn(F)>=BLESS_N&&S.bless[F.id]!==undefined?BLESS[F.id][S.bless[F.id]]:null;
+export const blessOpen=F=>litIn(F)>=BLESS_N&&S.bless[F.id]===undefined;
+export const blessCost=()=>refundCost()*3;
+export function bless(F,i){if(litIn(F)<BLESS_N||S.bless[F.id]===i)return false;if(S.bless[F.id]!==undefined){const c=blessCost();if(S.gold<c)return false;S.gold-=c}S.bless[F.id]=i;changed();return true}
+export function refundAll(){const c=refundCost()*S.tree.length;if(S.gold<c||!S.tree.length)return false;S.gold-=c;S.pts+=S.tree.length;S.tree=[];S.sock={};changed();return true}
 /* ascendancy */
 export const ascOf=()=>S.asc&&S.asc.id?ASC[S.asc.id]:null;
 export const ascPts=()=>ASC_LV.filter(l=>S.lv>=l).length-(S.asc?S.asc.n.length:0);
@@ -252,11 +277,16 @@ export function ascReset(free){const c=free?0:refundCost()*4;if(S.gold<c)return 
 export const ascResetCost=()=>refundCost()*4;
 /* ================= stats ================= */
 const SCALED={thorns:l=>POW(l)};                          // flat stats that must keep up with the level
-export const fxOf=n=>{const o={};for(const k in n.fx)o[k]=SCALED[k]?Math.round(n.fx[k]*SCALED[k](S.lv)*10)/10:n.fx[k];return o};
-export function treeStats(){const o={mx:{}},add=n=>{const f=fxOf(n);for(const k in f)o[k]=(o[k]||0)+f[k];for(const m in n.mx||{})o.mx[m]=(o.mx[m]||0)+n.mx[m]};add(TREE[startId()]);for(const id of S.tree)if(TREE[id])add(TREE[id]);const A=ascOf();if(A){o.mx['a_'+A.id]=1;for(const n of A.nodes)if(ascLit(n.id))add(n)}return o}
+/* what the fallen stars do to single stars: {star id: {k: factor, turn:[stat,value], by:[names]}} */
+let tch=null;export const touched=()=>{if(tch)return tch;tch={};for(const {q,in:l} of sockets()){const [k,st,v]=q.m;if(k!=='amp'&&k!=='turn'&&k!=='black')continue;for(const n of l){const s=n.t==='s';if(!s&&!(k==='black'&&(n.t==='n'||n.t==='d')))continue;const o=tch[n.id]||(tch[n.id]={k:1,by:[]});o.by.push(q.n);if(k==='turn')o.turn=[st,v];else o.k*=k==='amp'?1+v/100:s?3:0}}return tch};
+export const fxOf=n=>{const o={},T=touched()[n.id],f=T?.turn?{[T.turn[0]]:T.turn[1]}:n.fx;for(const k in f){let v=SCALED[k]?f[k]*SCALED[k](S.lv):f[k];if(T)v*=T.k;if(v)o[k]=SCALED[k]||T&&T.k!==1?Math.round(v*10)/10:v}return o};
+export function treeStats(){sk=tch=null;const o={mx:{}},add=n=>{const f=fxOf(n);for(const k in f)o[k]=(o[k]||0)+f[k];for(const m in n.mx||{})o.mx[m]=(o.mx[m]||0)+n.mx[m]};add(TREE[startId()]);for(const id of S.tree)if(TREE[id])add(TREE[id]);const A=ascOf();if(A){o.mx['a_'+A.id]=1;for(const n of A.nodes)if(ascLit(n.id))add(n)}
+ const plus=(k,v)=>{o[k]=(o[k]||0)+v};for(const {q,in:l} of sockets()){const [k,st,v]=q.m,c=k==='add'?l.filter(n=>n.t==='s'&&lit(n.id)).length:k==='addN'?l.filter(n=>n.t==='n'&&lit(n.id)).length:k==='dark'?l.filter(n=>!lit(n.id)).length:0;if(c)plus(st,v*c);for(const a of q.af)plus(...a)}
+ for(const F of FIGS){const B=blessed(F);if(B)add({fx:B.fx,mx:{['c_'+B.id]:1}})}
+ return o}
 let key='';addSource(()=>{const k=S.lv+S.origin;if(!cache||key!==k){key=k;cache=treeStats()}return cache});
 /* loaded saves: drop stars that no longer exist or hang in the air, and give their points back */
-function heal(){cache=null;if(!Array.isArray(S.tree))S.tree=[];const n=S.tree.length;S.tree=[...new Set(S.tree.filter(id=>TREE[id]&&id!==startId()))];const ok=holds();S.tree=S.tree.filter(id=>ok.has(id));S.pts+=n-S.tree.length;if(S.asc&&!ASC[S.asc.id])S.asc=null;if(S.asc)S.asc.n=(S.asc.n||[]).filter(i=>ASC[S.asc.id].nodes.some(n=>n.id===i)).slice(0,ASC_LV.length);told=earned()}
+function heal(){cache=sk=tch=null;if(!Array.isArray(S.tree))S.tree=[];if(!S.flags.tree2){S.flags.tree2=1;S.pts+=Math.floor(S.lv/3)}for(const k in S.sock)if(!S.tree.includes(k)||!S.fs.some(q=>q.id===S.sock[k]))delete S.sock[k];const n=S.tree.length;S.tree=[...new Set(S.tree.filter(id=>TREE[id]&&id!==startId()))];const ok=holds();S.tree=S.tree.filter(id=>ok.has(id));S.pts+=n-S.tree.length;if(S.asc&&!ASC[S.asc.id])S.asc=null;if(S.asc)S.asc.n=(S.asc.n||[]).filter(i=>ASC[S.asc.id].nodes.some(n=>n.id===i)).slice(0,ASC_LV.length);told=earned()}
 /* say it when the ember has something to offer */
 const earned=()=>ASC_LV.filter(l=>S.lv>=l).length;let told=99;
 on('levelup',()=>{const n=earned();if(n>told)emit('toast',n===1?'The ember asks what you want to become':'An ascendant point is yours');told=n});

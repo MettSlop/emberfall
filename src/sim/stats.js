@@ -31,7 +31,7 @@ export function calcStats(P){const s={mx:{}},more={};
  s.attack=v('attack')+s.str*1.1;s.spell=v('spell')+s.int*1.1;s.proj=v('proj')+s.agi*.35;s.crit=v('crit')+s.agi*.12;s.critMul=v('critMul')+s.agi*.4;s.atkSpd=v('atkSpd')+s.agi*.15;s.mpPct=v('mpPct')+s.int*.6;s.cdr=v('cdr')+s.int*.12;s.hpPct=v('hpPct')+s.vit*.8;s.armorPct=v('armorPct')+s.str*.5;
  s.maxHp=Math.round((92+l*13+l*l*.22+v('hp'))*(1+v('hpPct')/100)*(more.hp||1));s.maxMp=Math.round((46+l*2.6+v('mp'))*(1+v('mpPct')/100)*(more.mp||1));
  s.armorT=Math.round((v('armor')+4*POW(l))*(1+v('armorPct')/100)*(more.armor||1));s.mit=s.armorT/(s.armorT+46*POW(l));
- s.regen=v('hpRegen')+s.maxHp*(.4+v('regenPct'))/100;s.mreg=s.maxMp*.015+v('mpRegen')*.7;
+ s.regen=v('hpRegen')+s.maxHp*(.4+v('regenPct'))/100;s.mreg=s.maxMp*.024+v('mpRegen')*.7;
  s.critC=clamp(5+v('crit'),0,100)/100;s.critM=1.5+v('critMul')/100;s.aspd=1+v('atkSpd')/100;s.cspd=1+v('castSpd')/100+v('atkSpd')/400;s.mspd=clamp(1+v('moveSpd')/100,.4,1.75);s.cd=1/(1+v('cdr')/100);s.aoeM=Math.sqrt(1+v('aoe')/100);
  s.evadeC=clamp(v('evade'),0,60)/100;s.blockC=clamp(v('block'),0,65)/100;s.res={phys:0};for(const e of['Fire','Frost','Storm','Shadow','Poison'])s.res[e.toLowerCase()]=clamp(v('res'+e)+v('resAll'),-60,75)/100;
  s.moreD=(more.dmg||1);s.more=more;s.moreTaken=more.taken||1;
