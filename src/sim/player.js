@@ -111,7 +111,7 @@ export class Player extends Actor{
   keys();const mm=Math.min(1,Math.hypot(input.mx,input.mz)),ma=mm>.08?Math.atan2(input.mx,input.mz):null;this.holdT=input.atk?(this.holdT||0)+dt:0;
   /* nothing near and still running: the stride opens up */
   const quiet=!G.foes.some(f=>f.alive&&f.awake&&!f.hidden&&dist(f,this)<17);this.quietT=quiet&&!this.act&&mm>.8?(this.quietT||0)+dt:Math.max(0,quiet?(this.quietT||0)-dt*2:0);const sprint=this.sprint=clamp((Math.min(2.2,this.quietT)-(G.blaze.n?.25:1))/.8,0,1);
-  let sp=6.1*s.mspd*(this.slowK||1)*(this.beast?1.12:1)*(1+sprint*.36),vx=0,vz=0,a=this.act;
+  let sp=5.8*s.mspd*(this.slowK||1)*(this.beast?1.12:1)*(1+sprint*.24),vx=0,vz=0,a=this.act;
   // cancels
   if(take('dodge')&&(!a||a.k!=='dev'&&a.k!=='form'))this.dodge(),a=this.act;if(take('potion'))this.potion();if(take('form')&&!(a&&a.k==='dev'))this.ascend(),a=this.act;
   const free=!a||a.k==='chg'||(a.k!=='dodge'&&a.k!=='dev'&&a.k!=='form'&&a.done&&a.t>a.T*.72)||(a.k==='dodge'&&a.t>a.T*.8);

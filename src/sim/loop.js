@@ -13,5 +13,7 @@ export function step(dt){if(G.paused||!G.P)return;G.time+=dt;S.st.time+=dt;
  for(let i=G.dead.length-1;i>=0;i--)if(G.dead[i].updateDead(dt))G.dead.splice(i,1);
  for(const f of G.tok)if(!f.alive||!f.cur)G.tok.delete(f);
  tickShots(dt);tickZones(dt);tickDrops(dt);tickArea(dt);tickBlaze(dt)}
-/* wall-clock frame -> simulation time (hit-stop, slow motion), sub-stepped */
-export function advance(rt){let dt=Math.min(rt,.05);if(G.hs>0){G.hs-=rt;dt*=.04}else if(G.sl>0){G.sl-=rt;dt*=G.slk}G.sdt=dt;if(dt>.026){step(dt/2);step(dt/2)}else step(dt);return dt}
+/* how fast the world runs: calm, normal, fast (Settings) */
+const PACE=[.74,.86,1];
+/* wall-clock frame -> simulation time (pace, hit-stop, slow motion), sub-stepped */
+export function advance(rt){let dt=Math.min(rt,.05)*(PACE[S.opt.pace??1]||.86);if(G.hs>0){G.hs-=rt;dt*=.04}else if(G.sl>0){G.sl-=rt;dt*=G.slk}G.sdt=dt;if(dt>.026){step(dt/2);step(dt/2)}else step(dt);return dt}
