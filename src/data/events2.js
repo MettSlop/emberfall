@@ -35,7 +35,7 @@ const spotIn=(m,k=.75,c=1)=>G.level.spot(Math.random,c,m.x,m.z,rad(m)*k)||{x:m.x
 const mid=(m,c=2)=>{const L=G.level;let b=null,bs=-1;for(let i=0;i<70;i++){const a=i*2.4,d=rad(m)*.55*Math.sqrt(i/70),x=m.x+Math.sin(a)*d,z=m.z+Math.cos(a)*d,D=Math.min(c+1,L.D(x,z));let s=D-d*.12;for(const t of G.things)if(Math.hypot(t.x-x,t.z-z)<2.5)s-=4;const p={x,z};L.resolve(p,.9);if(Math.hypot(p.x-x,p.z-z)>.05)s-=2;if(s>bs){bs=s;b={x,z}}}return b||{x:m.x,z:m.z}};
 const rim=(m,k=.92)=>{for(let i=0;i<20;i++){const a=R(0,TAU),x=m.x+Math.sin(a)*rad(m)*k,z=m.z+Math.cos(a)*rad(m)*k;if(G.level.D(x,z)>.8&&dist({x,z},G.P)>3.5)return{x,z}}return spotIn(m,.8)};
 /* foes appear at the edge of the room, awake */
-const surge=(e,c,o={})=>{const l=[];for(let i=0;i<c;i++)G.later(i*.14,()=>{const s=o.at?near(o.at.x,o.at.z,2.6,.8):rim(e.room);const f=G.spawn(o.id||wpick(e.t),s.x,s.z,{awake:1,rise:1,rank:o.magic&&i===0?'magic':undefined,mods:o.magic&&i===0?[pick(Object.keys(FOEMOD))]:[],noLoot:o.noLoot});e.foes.push(f);l.push(f);if(o.f)o.f(f)});return l};
+const surge=(e,c,o={})=>{const l=[];if(!o.id)emit('surge',e,c-1);for(let i=0;i<c;i++)G.later(i*.14,()=>{const s=o.at?near(o.at.x,o.at.z,2.6,.8):rim(e.room);const f=G.spawn(o.id||wpick(e.t),s.x,s.z,{awake:1,rise:1,rank:o.magic&&i===0?'magic':undefined,mods:o.magic&&i===0?[pick(Object.keys(FOEMOD))]:[],noLoot:o.noLoot});e.foes.push(f);l.push(f);if(o.f)o.f(f)});return l};
 const left=e=>e.foes.reduce((a,f)=>a+(f.alive?1:0),0);
 const inside=(e,k=.8)=>dist(G.P,e.room)<rad(e.room)*k;
 const cnt=(a,b)=>RI(a,b)+(lvl()>=20?1:0);

@@ -27,6 +27,7 @@ function build(ms,xf,paint,skin,names){let v=0,ix=0;for(const m of ms){v+=m.v;ix
   if(f)for(let i=0;i<m.v;i++){const q=(a+i)*4,r=f(c[q],c[q+1],c[q+2],m.p[i*3],m.p[i*3+1],m.p[i*3+2]);if(r){c[q]=r[0];c[q+1]=r[1];c[q+2]=r[2];if(r[3]!==undefined)c[q+3]=r[3]}}
   if(skin){j.set(m.j,a*4);w.set(m.w,a*4)}for(let i=0;i<m.x.length;i++)x[b+i]=m.x[i]+a;a+=m.v;b+=m.x.length});
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,4,true));g.setAttribute('color',new T.BufferAttribute(c,4,true));g.setAttribute('sf',new T.BufferAttribute(sf,4));g.setIndex(new T.BufferAttribute(x,1));
+ if(!skin&&/^sw_/.test(names[0]))g.setAttribute('lb',new T.BufferAttribute(ms[0].j,4));   // limbs that move in the shader (gfx/swarm.js)
  if(skin){g.setAttribute('skinIndex',new T.BufferAttribute(j,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4,true))}
  g.computeBoundingSphere();return g}
 /* ---- rigs ---- */
@@ -42,7 +43,7 @@ export const clipNames=rig=>Object.keys(RIG[rig]?.raw||{}), clipDur=(rig,n)=>RIG
  each:{'knight/Body':{key,fn,k}} recolours single parts; k shrinks a head so its hair stays inside a helmet
  returns {root,mesh,mat,bones,play,stop,update,dispose} */
 export function actorSpecPacks(s){return s}
-export function makeActor(spec){const rigN=spec.rig||'rig_m',R0=RIG[rigN];if(!R0)throw Error('rig not loaded '+rigN);
+export function makeActor(spec){if(spec.make)return spec.make(spec);const rigN=spec.rig||'rig_m',R0=RIG[rigN];if(!R0)throw Error('rig not loaded '+rigN);
  let parts=[];for(const p of [].concat(spec.parts)){if(MESH.has(p))parts.push(p);else{const l=meshNames(new RegExp('^'+p+'/'));if(!l.length)console.warn('no parts',p);parts.push(...l)}}if(spec.skip)parts=parts.filter(p=>!spec.skip.test(p));
  const ea=spec.each,pk=(spec.paint?.key||'')+(ea?parts.map(p=>ea[p]?(ea[p].key||'')+(ea[p].k||''):'').join('~'):''),key='act|'+rigN+'|'+parts.join()+'|'+pk;let g=GEO.get(key);
  if(!g){g=cache(key,build(parts.map(p=>MESH.get(p)),ea?parts.map(p=>ea[p]):null,spec.paint?.fn,true,parts))}

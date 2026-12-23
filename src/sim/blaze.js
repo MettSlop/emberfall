@@ -15,8 +15,8 @@ import {on,emit,R,RI,TAU,chance,clamp,dist,wpick,pick,shuffle} from '../core/uti
 import {sfx,buzz} from '../core/audio.js';
 /* at: kills needed; T: seconds on the clock; burst: chance that a body goes up; s: stats while it burns; call: seconds between two bands from the dark */
 export const TIER=[{n:'',at:0,T:7.5,burst:0},
- {n:'Kindled',at:6,T:7.2,burst:0,s:{moveSpd:3,dmg:4}},{n:'Alight',at:15,T:6.6,burst:.15,s:{moveSpd:4,atkSpd:3,castSpd:3,dmg:8}},{n:'Blazing',at:30,T:6,burst:.28,call:11,s:{moveSpd:5,atkSpd:5,castSpd:5,dmg:13}},
- {n:'Wildfire',at:50,T:5.4,burst:.4,call:8.5,s:{moveSpd:6,atkSpd:7,castSpd:7,dmg:19}},{n:'Inferno',at:80,T:5,burst:.55,call:7,s:{moveSpd:8,atkSpd:9,castSpd:9,dmg:26}}];
+ {n:'Kindled',at:8,T:7.2,burst:0,s:{moveSpd:3,dmg:4}},{n:'Alight',at:22,T:6.6,burst:.15,s:{moveSpd:4,atkSpd:3,castSpd:3,dmg:8}},{n:'Blazing',at:45,T:6,burst:.28,call:14,s:{moveSpd:5,atkSpd:5,castSpd:5,dmg:13}},
+ {n:'Wildfire',at:80,T:5.4,burst:.4,call:11,s:{moveSpd:6,atkSpd:7,castSpd:7,dmg:19}},{n:'Inferno',at:125,T:5,burst:.55,call:9,s:{moveSpd:8,atkSpd:9,castSpd:9,dmg:26}}];
 const B=G.blaze={n:0,t:0,T:7,tier:0,glow:0,call:0,hunt:0};
 const NAMES=['Moth','Snuffer','Cold Hand','Lampbreaker','Wickeater','The Hush','Cinder Thief','Nightwarden'];
 const live=()=>G.level&&!G.safe&&G.P&&G.P.alive;
@@ -33,8 +33,8 @@ function out(){const P=G.P,n=B.n,t=B.tier;stop();emit('blaze',B);if(t<1||!P||!P.
  fx.burst({x:P.x,y:1,z:P.z,n:14,tex:TEX.smoke,c:[0xffa050,0x201010],s:[.6,1.5],life:[.5,1],spd:[.6,2.4],up:[.6,2],add:0,a:.45});sfx('formEnd',P,.6);emit('blazeEnd',{n,t,gold})}
 /* a spot at the edge of the light, with open ground between */
 function rim(d0=9,d1=13){const P=G.P;for(let k=0;k<40;k++){const a=R(0,TAU),d=R(d0,d1),x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;if(G.level.in(x,z)&&G.level.D(x,z)>.9&&G.level.los(P.x,P.z,x,z,.1))return{x,z}}return null}
-const table=()=>G.fodder&&G.fodder()||G.area?.enc?.find(e=>e.t)?.t;
-function call(){const t=table(),q=t&&rim();if(!q||G.foes.filter(f=>f.awake).length>13)return;const n=1+B.tier+RI(0,1);for(let i=0;i<n;i++){const p=G.level.spot(Math.random,.8,q.x,q.z,2.4);G.later(i*.12,()=>{if(live())G.spawn(wpick(t),p.x,p.z,{awake:1,rise:1})})}sfx('dread',q,.7)}
+const table=()=>G.area?.enc?.find(e=>e.t)?.t;
+function call(){const t=table(),q=t&&rim();if(!q||G.foes.filter(f=>f.awake).length>13)return;const cr=G.escort?.(q.x,q.z,1+B.tier,{awake:1,noLoot:1,r0:.3,r:2.4}),n=cr?B.tier>3?2:1:1+B.tier+RI(0,1);for(let i=0;i<n;i++){const p=G.level.spot(Math.random,.8,q.x,q.z,2.4);G.later(i*.12,()=>{if(live())G.spawn(wpick(t),p.x,p.z,{awake:1,rise:1})})}sfx('dread',q,.7)}
 function hunter(){const el=G.area?.enc?.find(e=>e.el&&e.el.length)?.el,q=rim(8,11);if(!el||!q||!FOE[el[0]])return false;B.hunt=G.area;const f=G.spawn(pick(el),q.x,q.z,{rank:'champ',awake:1,rise:1,name:pick(NAMES),mods:shuffle(Object.keys(FOEMOD)).slice(0,G.area.lv>=8?2:1)});f.hunter=1;emit('hunter',f);sfx('roar',f);fx.shake(.6);return true}
 on('kill',(f,h)=>{if(!live()||f.d?.critter)return;const P=G.P;add(f.boss?(G.foes.some(o=>o.boss&&o.alive)?1:12):f.elite?5:f.rank==='magic'?2:1);sfx('star',P,.28+Math.min(.3,B.n*.006),.8+Math.min(1.1,B.n*.018));
  if(f.hunter){drop({x:f.x,z:f.z,item:lootItem({lv:f.lv,mf:200,min:3})})}
