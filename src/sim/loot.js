@@ -1,8 +1,10 @@
 // Items: generation, stats, names, value, drops on the ground and pickup. Pacing and pity live here too.
+// An item = a base (its numbers and one signature) + prefixes and suffixes (stats in tiers) + powers. af: [{k:property id, t:tier index 0 (T8) .. 7 (T1), q:0..1 place in its range}], powers have no t.
 import {S,save} from '../core/state.js';
 import {G,diff} from './game.js';
 import {addSource,calcStats,power} from './stats.js';
-import {BASE,AFX,UNIQ,RAR,ELST,MATS,NAMEA,NAMEB} from '../data/items.js';
+import {BASE,UNIQ,RAR,ELST,MATS,NAMEA,NAMEB} from '../data/items.js';
+import {AFX,TL,tierMax} from '../data/affixes.js';
 import {WCLASS} from '../data/weapons.js';
 import {genStar,FMAX} from '../data/stars.js';
 import {SK} from './skills.js';
@@ -15,6 +17,8 @@ import {stage} from '../gfx/stage.js';
 import {R,RI,chance,pick,wpick,clamp,emit,on,dist,TAU,angTo} from '../core/util.js';
 import {sfx} from '../core/audio.js';
 const SC={weapon:'w',offhand:'o',helm:'h',armour:'a',gloves:'g',boots:'b',amulet:'n',ring:'r'};
+/* the slot letter in data/affixes.js: an off-hand is a shield, a caster's tool or a quiver */
+const slOf=it=>it.slot!=='offhand'?SC[it.slot]:it.base.startsWith('shield')?'s':it.base.startsWith('quiver')?'q':'t';
 export const wdAt=l=>(8+l*1.55)*Math.pow(1.052,l-1);
 const iv=(v,l)=>Array.isArray(v)?v[0]+v[1]*l:v;
 let uid=Date.now()%1e9;
@@ -25,26 +29,62 @@ export function leaning(){const w=S.gear.weapon,cls=w?.cls||'sword',els=new Set(
 export function genItem(o={}){const lv=Math.max(1,Math.round(o.lv||S.lv));if(o.uq){const u=UNIQ[o.uq],b=BASE[u.base];return finish({id:uid++,uq:o.uq,base:u.base,slot:b.slot,cls:b.cls,rar:4,lv,n:u.n,el:u.el||(b.el&&!u.vis?b.el:undefined),af:[]})}
  const c=leaning(),base=o.base||pickBase(o,lv,c)||pickBase(o,99,c)&&Object.keys(BASE).filter(k=>BASE[k].slot===o.slot).sort((a,b)=>BASE[a].lv-BASE[b].lv)[0]||'sword1',b=BASE[base];let rar=o.rar;if(rar===undefined)rar=rollRar(o.mf);if(o.min)rar=Math.max(rar,o.min);
  if(rar===4){const u=pickUniq(b.slot,b.slot==='weapon'?c:null);if(u)return genItem({lv,uq:u});rar=3}
- const it={id:uid++,base,slot:b.slot,cls:b.cls,rar,lv,af:[]};rollAf(it,[0,2,2,2,0][rar],0);rollAf(it,[0,0,1,2,0][rar],1);if(b.slot==='weapon'){it.el=b.el||(o.el||(chance(rar>1?.42:.2)?pick([...c.els].filter(e=>e!=='phys').concat('fire','frost','storm','shadow','poison')):undefined))}else if(['armour','helm','gloves','boots'].includes(b.slot)&&!b.vis.paint&&chance(.55))it.hu=RI(1,5);return finish(it)}
+ const it={id:uid++,base,slot:b.slot,cls:b.cls,rar:0,lv,af:[]};enrich(it,rar);if(['armour','helm','gloves','boots'].includes(b.slot)&&!b.vis.paint&&chance(.55))it.hu=RI(1,5);return finish(it)}
 const softMf=m=>1+(m||0)/(100+(m||0)*.4);
 const rollRar=mf=>{const m=softMf(mf);return+wpick({1:52,2:36*m,3:9*m,4:1.4*m})};
 const pickUniq=(slot,c)=>{const w={};for(const k in UNIQ){const u=UNIQ[k],b=BASE[u.base];if(u.src||b.slot!==slot)continue;w[k]=(S.uniqs[k]?.35:1)*(c?b.cls===c.cls?5:(!!WCLASS[b.cls].ranged===c.ranged?1:.4):1)}return Object.keys(w).length?wpick(w):null};
+/* no base outgrows another, so all that have been unlocked stay in play: the newest a little more often, those of an element the hero does not use seldom */
+const lure=(k,lv,c)=>{const b=BASE[k],e=b.tags.find(t=>ELS.has(t)&&t!=='phys');return(lv-b.lv<6?1.5:1)*(e&&!c.els.has(e)?b.slot==='weapon'?.6:.2:1)};
 function pickBase(o,lv,c){const L=S.loot||{};let sl=o.slot||(o.cls?'weapon':null);
  if(!sl){const w={};for(const s in SC){const g=S.gear[s];w[s]=(g?1+clamp((lv-g.lv)/6,0,1.6)+(g.rar<2?.5:0):lv>2?2:1.4)*(s==='weapon'?1.4:s==='amulet'||s==='ring'?.85:1)*(L.ls===s?.25:1)}if(S.gear.weapon&&!canHold(S.gear.weapon))w.offhand=.08;for(const s in SC)if(!Object.values(BASE).some(b=>b.slot===s&&b.lv<=lv+1))w[s]=0;sl=wpick(w)}
  const l=Object.keys(BASE).filter(k=>{const b=BASE[k];return b.slot===sl&&b.lv<=lv+1&&(!o.cls||b.cls===o.cls)});let q=l;
- if(sl==='weapon'){let cls=o.cls||(S.gear.weapon&&chance(.7)?c.cls:null);if(!cls){const w={};for(const k of l)w[BASE[k].cls]=!!WCLASS[BASE[k].cls].ranged===c.ranged?1.3:1;cls=wpick(w)}q=l.filter(k=>BASE[k].cls===cls);if(!q.length)q=l;const m={};for(const k of q)m[k]=1/(1+Math.max(0,lv-BASE[k].lv)*.35)**2;return wpick(m)}
+ if(sl==='weapon'){let cls=o.cls||(S.gear.weapon&&chance(.7)?c.cls:null);if(!cls){const w={};for(const k of l)w[BASE[k].cls]=!!WCLASS[BASE[k].cls].ranged===c.ranged?1.3:1;cls=wpick(w)}q=l.filter(k=>BASE[k].cls===cls);if(!q.length)q=l;const m={};for(const k of q)m[k]=lure(k,lv,c);return wpick(m)}
  if(sl==='offhand'&&S.gear.weapon){const f=l.filter(k=>canPair(S.gear.weapon,{base:k}));if(f.length)q=f}
- const m={};for(const k of q){const b=BASE[k];m[k]=(b.t===c.arch?3:b.t?1:2)/(1+Math.max(0,lv-b.lv)*.12)}return wpick(m)}
-/* affixes: never dead ones. Elements, spells and class powers follow the hero */
-const fits=(a,it,c)=>!a.cls||(it.slot==='weapon'?a.cls.includes(it.cls):it.slot==='offhand'?a.cls.includes(it.base.startsWith('quiver')?'bow':/^(tome|skull|lantern)/.test(it.base)?'staff':'-'):a.cls.includes(c.cls));
-export function affixPool(it,mech){const c=leaning(),s=SC[it.slot],w={};for(const k in AFX){const a=AFX[k];if(!!a.mx!==!!mech||!a.sl.includes(s)||it.af.some(x=>x.k===k)||!fits(a,it,c))continue;let q=a.w||1;const el=a.el||(ELS.has(a.t)?a.t:null);if(el)q*=(it.el===el||c.els.has(el))?1.3:.06;if(a.t==='attack')q*=c.caster?.4:1.5;if(a.t==='spell'||a.t==='castSpd'||a.t==='mp')q*=c.caster?1.6:.35;if(a.mx)for(const g in S.gear)if(g!==it.slot&&S.gear[g]?.af.some(x=>x.k===k))q*=.25;w[k]=q}return w}
-export function rollAf(it,n,mech){for(let i=0;i<n;i++){const w=affixPool(it,mech);if(!Object.keys(w).length)return;it.af.push({k:wpick(w),q:+(Math.random()**1.1).toFixed(2)})}}
-export function nameOf(it){const b=BASE[it.base],s=it.af.filter(a=>!AFX[a.k].mx),m=it.af.filter(a=>AFX[a.k].mx);return it.rar>=3?pick(NAMEA)+pick(NAMEB[it.slot]||['relic']):(m[0]&&AFX[m[0].k].pre?AFX[m[0].k].pre+' ':'')+b.n+(s[0]&&!(m[0]&&b.n.length>12)?' '+(AFX[s[0].k].suf||''):'')}
-function finish(it){if(!it.uq)it.n=nameOf(it);if(it.slot==='weapon'){if(it.el)it.st=ELST[it.el];else delete it.el}it.nw=1;return it}
-/* value of one affix: quality 0..1 spreads 80%..130%, Temper adds 6% a step */
-export const afVal=(it,a)=>{const A=AFX[a.k];if(A.fix)return A.v(it.lv);if(A.inv)return Math.max(3,Math.round(A.v(it.lv)*(1.2-.4*a.q)/(1+(it.up||0)*.04)));const v=A.v(it.lv)*(.8+.5*a.q)*(1+(it.up||0)*.06);return A.int?Math.max(1,Math.round(v)):v>=10?Math.round(v):Math.round(v*10)/10};
+ const m={};for(const k of q){const b=BASE[k];m[k]=(b.t===c.arch?3:b.t?1:2)*lure(k,lv,c)}return wpick(m)}
+/* ---------- properties ----------
+ Loot has a theme. A property fits when it shares a tag with the base or, more so, with what is already on the item. Broad tags pull less. One element per item. Never dead ones: elements, spells and class powers follow the hero. */
+const BROAD={life:1.5,def:1.6,attack:1.4,spell:1.6,cloth:1.7,mana:1.7,skill:2,area:1.7,move:1.6,kill:2,heavy:2,light:2},MAXK=2;
+const isW=it=>it.slot==='weapon',spellish=it=>it.cls==='staff'||it.cls==='wand';
+const fits=(a,it,c)=>!a.cls||a.cls.includes(isW(it)?it.cls:it.slot==='offhand'?({q:'bow',t:'staff'}[slOf(it)]||c.cls):c.cls);
+/* the element of a weapon: born with it, or from its elemental prefix. el0: weapons found before that was so */
+const elOf=it=>BASE[it.base].el||it.el0||it.af.map(a=>AFX[a.k]).find(A=>A.kind==='p'&&ELS.has(A.t)&&A.t!=='phys')?.t;
+/* the element an item is about, 'phys' included */
+const elOn=it=>{const b=BASE[it.base];return(isW(it)?elOf(it):0)||b.tags.find(t=>ELS.has(t)&&t!=='phys')||it.af.map(a=>AFX[a.k]).map(A=>ELS.has(A.t)?A.t:A.el||A.so).find(Boolean)};
+const count=(it,kind)=>it.af.filter(a=>AFX[a.k].kind===kind).length;
+/* what could still go on it: {property id: weight}. kind p, s or x (power) */
+export function affixPool(it,kind){const c=leaning(),s=slOf(it),b=BASE[it.base],w={},on=new Set(it.af.flatMap(a=>AFX[a.k].tg)),el0=elOn(it);
+ for(const k in AFX){const a=AFX[k];if(a.kind!==kind||!a.sl.includes(s)||it.af.some(x=>x.k===k)||!fits(a,it,c)||a.need&&!b.tags.includes(a.need)&&!on.has(a.need))continue;let q=a.w*(a.boost?.[s]||1);
+  const el=a.el||(ELS.has(a.t)?a.t:0)||a.so;if(el)q*=el0&&el!==el0?(a.so?.12:0):el0?1.5:c.els.has(el)?isW(it)?.7:1.2:a.so?.6:isW(it)?.25:.04;
+  if(!(isW(it)&&fits(a,it,c)&&a.cls)){const cast=isW(it)?spellish(it):c.caster;if(a.tg.includes('attack')||a.t==='atkSpd')q*=cast?.35:1.3;if(a.tg.includes('spell')||a.tg.includes('mana'))q*=cast?1.5:.3}
+  if(a.t==='str')q*=c.arch==='str'?1.5:.4;if(a.t==='agi')q*=c.arch==='agi'?1.5:.5;
+  if(['helm','armour','gloves','boots'].includes(it.slot))for(const t of['heavy','light','cloth'])if(a.tg.includes(t)&&!b.tags.includes(t)&&['heavy','light','cloth'].some(x=>b.tags.includes(x)))q*=.3;
+  let k1=1,k2=1;for(const t of a.tg){const g=BROAD[t]||3;if(b.tags.includes(t))k1=Math.max(k1,1+(g-1)*.6);if(on.has(t))k2=Math.max(k2,g)}q*=k1*k2;if(it.af.length&&k1*k2===1)q*=.55;
+  if(kind==='x')for(const g in S.gear)if(g!==it.slot&&S.gear[g]?.af.some(x=>x.k===k))q*=.25;if(q)w[k]=q}return w}
+/* tiers: the best one this item level allows is the likeliest, up to two below it can come as well */
+const rollT=lv=>{const m=tierMax(lv);return Math.max(0,m-+wpick({0:5,1:3,2:1.2}))};
+export const newAf=(it,k,lo=0)=>AFX[k].mx?{k,q:+(lo+(1-lo)*Math.random()**1.1).toFixed(2)}:{k,t:rollT(it.lv),q:+(lo+(1-lo)*Math.random()).toFixed(2)};
+/* n more of one kind */
+function add(it,kind,n=1){for(let i=0;i<n;i++){const w=affixPool(it,kind);if(!Object.keys(w).length)return i;it.af.push(newAf(it,wpick(w)))}return n}
+/* n more stats, at most two prefixes and two suffixes. A power that needs an element gets it from the first prefix */
+function addStats(it,n){for(let i=0;i<n;i++){const p=count(it,'p'),s=count(it,'s'),x=it.af.map(a=>AFX[a.k]).find(A=>A.el&&A.el!=='phys');if(isW(it)&&x&&!elOf(it)&&p<MAXK){it.af.push(newAf(it,x.el));continue}
+  const o=p>=MAXK?'s':s>=MAXK?'p':p>s?'s':s>p?'p':chance(.55)?'p':'s';if(!add(it,o))add(it,o==='p'?'s':'p')}}
+/* raises an item to a rarity: Fine 1-2 stats, Rare 2-3 and a power, Epic 3-4 and two powers. Whatever it has stays, and each step adds at least one stat */
+export function enrich(it,rar){while(it.rar<rar&&it.rar<3){it.rar++;const n=count(it,'p')+count(it,'s');if(it.rar>1)add(it,'x');addStats(it,it.rar===1?RI(1,2):n<it.rar?it.rar-n:it.rar===3&&it.lv<20?0:1)}return it}
+const order=it=>it.af=['p','s','x'].flatMap(k=>it.af.filter(a=>AFX[a.k].kind===k));
+export function nameOf(it){const b=BASE[it.base],of=k=>it.af.filter(a=>AFX[a.k].kind===k),nm=a=>AFX[a.k].nm[(a.t||0)>>1],p=of('p')[0],s=of('s')[0],x=of('x')[0];if(it.rar>=3)return pick(NAMEA)+pick(NAMEB[it.slot==='offhand'?slOf(it):it.slot]);
+ const pre=x?AFX[x.k].pre:p?nm(p):'';return(pre?pre+' ':'')+b.n+(s?' '+nm(s):'')}
+/* element, status and order after a change */
+export function settle(it){order(it);if(isW(it)&&!it.uq){const e=elOf(it);if(e)it.el=e;else delete it.el}if(isW(it)){if(it.el)it.st=ELST[it.el];else{delete it.el;delete it.st}}return it}
+function finish(it){settle(it);if(!it.uq)it.n=nameOf(it);it.nw=1;it.v=2;return it}
+/* value of one property. Stats: from the tier's range. Powers: quality 0..1 spreads 80%..130%. Temper adds 6% a step to both */
+const rnd=v=>v>=10?Math.round(v):Math.round(v*10)/10,edge=(A,t)=>.86*A.v(t>7?100:TL[t]);
+export const afRange=(it,a)=>{const A=AFX[a.k],up=1+(it.up||0)*.06;if(A.fix)return null;if(!A.mx)return[rnd(edge(A,a.t)*up),rnd(edge(A,a.t+1)*up)];return[0,1].map(q=>afVal(it,{k:a.k,q}))};
+export const afVal=(it,a)=>{const A=AFX[a.k],up=1+(it.up||0)*.06;if(!A.mx){const l=edge(A,a.t||0),h=edge(A,(a.t||0)+1);return rnd((l+(h-l)*a.q)*up)}if(A.fix)return A.v(it.lv);if(A.inv)return Math.max(3,Math.round(A.v(it.lv)*(1.2-.4*a.q)/(1+(it.up||0)*.04)));const v=A.v(it.lv)*(.8+.5*a.q)*up;return A.int?Math.max(1,Math.round(v)):rnd(v)};
+/* built-in stats and signature of the base. Temper also works on its flat Armour, Life and Mana */
+export const baseVal=(it,k)=>{const v=BASE[it.base].base[k];return Math.round(iv(v,it.lv)*(Array.isArray(v)&&(k==='armor'||k==='hp'||k==='mp')?1+(it.up||0)*.06:1)*10)/10};
+export const impVal=(it,k)=>Math.round(iv(BASE[it.base].imp[k],it.lv)*10)/10;
 export function itemStats(it){const b=BASE[it.base],o={mx:{}},u=it.uq&&UNIQ[it.uq];const up=1+(it.up||0)*.06,add=(k,v)=>{o[k]=(o[k]||0)+v},mx=m=>{for(const k in m||{})o.mx[k]=(o.mx[k]||0)+m[k]};if(b.slot==='weapon')add('wd',Math.round(wdAt(it.lv)*(b.wd||1)*(u?.wd||1)*[.94,1,1.04,1.08,1.1][it.rar]*up*10)/10);
- for(const k in b.imp)add(k,Math.round(iv(b.imp[k],it.lv)*10)/10);if(!u)mx(b.mx);if(u){for(const k in u.s||{})add(k,uStat(it,k));mx(u.mx)}const im=it.imp&&UNIQ[it.imp];if(im){mx(im.mx);for(const k in im.s||{})if(!im.s[k][1])add(k,im.s[k][0])}for(const a of it.af){const A=AFX[a.k];if(!A)continue;const v=afVal(it,a);if(A.mx)o.mx[A.mx]=(o.mx[A.mx]||0)+v;if(A.t)add(A.t,v)}return o}
+ for(const k in b.base)add(k,baseVal(it,k));for(const k in b.imp)add(k,impVal(it,k));if(!u)mx(b.mx);if(u){for(const k in u.s||{})add(k,uStat(it,k));mx(u.mx)}const im=it.imp&&UNIQ[it.imp];if(im){mx(im.mx);for(const k in im.s||{})if(!im.s[k][1])add(k,im.s[k][0])}for(const a of it.af){const A=AFX[a.k];if(!A)continue;const v=afVal(it,a);if(A.mx)o.mx[A.mx]=(o.mx[A.mx]||0)+v;if(A.t)add(A.t,v)}return o}
 /* a legendary's own numbers. Flat costs (0 per level) do not grow with Temper */
 export const uStat=(it,k)=>{const v=UNIQ[it.uq].s[k],x=iv(v,it.lv);return Math.round(x*(v[1]?1+(it.up||0)*.06:1)*10)/10};
 addSource(()=>{const r={mx:{}};for(const k in S.gear){const it=S.gear[k];if(!it||!BASE[it.base])continue;const o=itemStats(it);for(const q in o)if(q==='mx')for(const m in o.mx)r.mx[m]=(r.mx[m]||0)+o.mx[m];else r[q]=(r[q]||0)+o[q]}return r});
@@ -57,8 +97,11 @@ export function unequip(sl){const it=S.gear[sl];if(!it)return;delete S.gear[sl];
 export function tryOn(it,f){const g=S.gear,o={...g};g[it.slot]=it;if(it.slot==='weapon'&&!canPair(it,g.offhand))delete g.offhand;if(it.slot==='offhand'&&!canPair(g.weapon,it))delete g.weapon;try{return f()}finally{for(const k in g)delete g[k];Object.assign(g,o)}}
 /* change in Power if equipped */
 export const deltaPower=it=>{const b=tryOn(it,()=>power(calcStats(G.P)));return b-power(calcStats(G.P))};
+/* items from before the tiers: every stat keeps its value as a place in the tier that holds it, weapons keep their element, names follow the new words */
+function revise(it){if(it.v===2)return;it.v=2;const lv=it.lv;for(const a of it.af){const A=AFX[a.k];if(A.mx||a.t!==undefined)continue;const v=A.v(lv)*(.8+.5*a.q);let t=0;while(t<7&&v>=edge(A,t+1))t++;const l=edge(A,t),h=edge(A,t+1);a.t=t;a.q=+clamp((v-l)/(h-l),0,1).toFixed(2)}
+ if(it.uq)return;if(isW(it)&&it.el&&it.el!==BASE[it.base].el)it.el0=it.el;settle(it);if(it.rar<3)it.n=nameOf(it)}
 /* saves from earlier versions may hold bases or properties that no longer exist */
-on('state',()=>{const s=S,ok=i=>i&&BASE[i.base]&&(!i.uq||UNIQ[i.uq]);for(const k in s.gear)if(!ok(s.gear[k]))delete s.gear[k];s.bag=s.bag.filter(ok);for(const i of[...Object.values(s.gear),...s.bag])i.af=(i.af||[]).filter(a=>AFX[a.k])});
+on('state',()=>{const s=S,ok=i=>i&&BASE[i.base]&&(!i.uq||UNIQ[i.uq]);for(const k in s.gear)if(!ok(s.gear[k]))delete s.gear[k];s.bag=s.bag.filter(ok);for(const i of[...Object.values(s.gear),...s.bag,...(s.stash||[]),...(s.shop?.st||[]).map(w=>w.it),...(s.shop?.bb||[])].filter(ok)){i.af=(i.af||[]).filter(a=>AFX[a.k]);revise(i)}});
 export const BAG=40;
 /* ---------- selling and salvage. Locked items (it.lk) are never touched ---------- */
 export const shopState=()=>S.shop||(S.shop={st:[],bb:[],n:0});

@@ -1,8 +1,9 @@
 // The anvil's rules: Temper, Reforge, Awaken, Imprint. Costs are {gold, mat:{ash:2}}. Salvage lives in loot.js.
 import {S,save} from '../core/state.js';
 import {G} from './game.js';
-import {rollAf,affixPool,nameOf} from './loot.js';
-import {AFX,UNIQ} from '../data/items.js';
+import {affixPool,nameOf,newAf,enrich,settle} from './loot.js';
+import {UNIQ} from '../data/items.js';
+import {AFX,tierMax} from '../data/affixes.js';
 import {emit,wpick} from '../core/util.js';
 export const TMAX=10;
 export const canPay=c=>S.gold>=(c.gold||0)&&Object.keys(c.mat||{}).every(k=>(S.mat[k]||0)>=c.mat[k]);
@@ -13,13 +14,15 @@ export const temperCost=it=>{const n=it.up||0,g=Math.round((12+it.lv*5)*(1+n*.7)
 export function temper(it){if((it.up||0)>=TMAX||!pay(temperCost(it)))return false;it.up=(it.up||0)+1;done(it,it.up===5||it.up===10);return true}
 export const canReforge=it=>!it.uq&&it.af.length>0;
 export const reforgeCost=(it,i)=>({gold:Math.round((20+it.lv*7)*(1+(it.rf||0)*.35)),mat:AFX[it.af[i].k].mx?{iron:2,bloodglass:1}:{ash:3,iron:1}});
-/* three new candidates for affix i, all different and none of them what is already there */
-export function reforgeRolls(it,i){const mech=!!AFX[it.af[i].k].mx,out=[],t={...it,af:[...it.af]};for(let n=0;n<3;n++){const w=affixPool(t,mech);if(!Object.keys(w).length)break;const a={k:wpick(w),q:+(.25+Math.random()*.75).toFixed(2)};out.push(a);t.af.push(a)}return out}
-export function setAffix(it,i,a){it.af[i]=a;if(it.rar<3)it.n=nameOf(it);done(it)}
+/* three candidates for property i: of its kind, fitting the rest of the item, all different. The same property may come again, but only better */
+const better=(it,a)=>{if(AFX[a.k].fix)return null;if(AFX[a.k].mx)return a.q>.85?null:{k:a.k,q:+(a.q+.1+(.9-a.q)*Math.random()).toFixed(2)};const m=tierMax(it.lv);return a.t<m?{k:a.k,t:m,q:+Math.random().toFixed(2)}:a.q>.85?null:{k:a.k,t:a.t,q:+(a.q+.1+(.9-a.q)*Math.random()).toFixed(2)}};
+export function reforgeRolls(it,i){const old=it.af[i],kind=AFX[old.k].kind,out=[],t={...it,el0:undefined,af:it.af.filter((_,k)=>k!==i)};for(let n=0;n<3;n++){const w=affixPool(t,kind);for(const a of out)delete w[a.k];const up=better(it,old);if(!up)delete w[old.k];if(!Object.keys(w).length)break;const k=wpick(w);out.push(k===old.k?up:newAf(it,k,.25))}return out}
+export function setAffix(it,i,a){const el=it.el;it.af[i]=a;if(AFX[a.k].kind==='p')delete it.el0;settle(it);if(it.rar<3)it.n=nameOf(it);done(it,el!==it.el)}
 export const markReforge=it=>{it.rf=(it.rf||0)+1;save()};
-export const canAwaken=it=>it.rar===2;
-export const awakenCost=it=>({gold:Math.round(120+it.lv*24),mat:{iron:5,bloodglass:3}});
-export function awaken(it){if(!canAwaken(it)||!pay(awakenCost(it)))return false;it.rar=3;rollAf(it,1,1);const m=it.af.filter(a=>AFX[a.k].mx);m[m.length-1].q=Math.max(.4,m[m.length-1].q);it.n=nameOf(it);done(it);return true}
+/* one step up: Worn to Fine, Fine to Rare, Rare to Epic. What is on it stays, new properties that fit join it (enrich in loot.js) */
+export const canAwaken=it=>!it.uq&&it.rar<3;
+export const awakenCost=it=>[{gold:Math.round(25+it.lv*7),mat:{ash:4}},{gold:Math.round(80+it.lv*16),mat:{ash:6,iron:4}},{gold:Math.round(120+it.lv*24),mat:{iron:5,bloodglass:3}}][it.rar];
+export function awaken(it){if(!canAwaken(it)||!pay(awakenCost(it)))return null;const old=new Set(it.af),el=it.el;enrich(it,it.rar+1);const fresh=it.af.filter(a=>!old.has(a));for(const a of fresh)if(AFX[a.k].mx)a.q=Math.max(.4,a.q);settle(it);it.n=nameOf(it);done(it,el!==it.el);return fresh}
 /* Imprint: a legendary gives up its power for good. Same slot, and weapons only onto their own kind */
 export const canTake=it=>it.rar===3&&!it.imp;
 const quiv=i=>i.base.startsWith('quiver');

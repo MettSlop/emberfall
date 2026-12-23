@@ -58,6 +58,8 @@ const dying=f=>f.fzT&&G.time<f.fzT+.15;
 const spend=(k,at)=>{const m=mem();if(m[k]>=at){m[k+'V']=m[k];m[k+'T']=G.time+.12;m[k]=0}return m[k+'T']>G.time?m[k+'V']:0};
 /* ===================== affixes ===================== */
 mech({
+ /* signature of some bases: attacks open wounds */
+ i_bleed:{pre(h,n){if(!h.proc&&!h.ally&&h.tags.includes('attack'))h.st={...h.st,bleed:h.st?.bleed||[n/100,1]}}},
  i_wave:{swing(q,n){if(q.st.big&&!q.st.shot)wave(q.ang,n,q.el)}},
  i_crack:{swing(q,n){if(!q.st.big||q.st.shot)return;const seen=new Set(),el=q.el;for(let i=0;i<5;i++)G.later(.05+i*.06,()=>{const d=1.6+i*1.6,x=q.x+Math.sin(q.ang)*d,z=q.z+Math.cos(q.ang)*d;if(G.level.D(x,z)<0)return;fx.decal({x,z,r:1.3,tex:TEX.scorch,t:2.5});fx.burst({x,y:.2,z,n:7,tex:TEX.dirt,c:[0xa08878,0x3a3030],s:[.5,.9],life:[.35,.7],spd:[1,3],up:[4,8],grav:16,add:0});fx.flash(x,z,(EL[el]||EL.ember)[0],7,4,.2);if(!i)sfx('slam',q);for(const f of G.near(x,z,1.35))if(!seen.has(f)){seen.add(f);hit(f,pr(n,el,{kb:1.5,stag:2.5}))}})}},
  i_pull:{swing(q,n){if(!q.st.big||q.st.shot)return;G.later(.12,()=>{const P=G.P;fx.ring({x:P.x,z:P.z,r:6,c:0x9a6aff,t:.3});for(const f of G.near(P.x,P.z,6)){const d=dist(f,P);hit(f,pr(n,'shadow',{kb:0,quiet:1}));if(d>1.8&&!f.boss)f.push(angTo(f,P),(d-1.4)*9*(f.elite?.5:1)*(f.mass||1));fx.beam({ax:f.x,az:f.z,bx:P.x,bz:P.z,c:0x9a6aff,w:.05,t:.2})}})}},
