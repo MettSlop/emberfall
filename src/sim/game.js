@@ -11,8 +11,9 @@ export const G={P:null,foes:[],allies:[],dead:[],shots:[],zones:[],things:[],dro
  near(x,z,r,skip){const l=[];for(const f of this.foes)if(f.alive&&f!==skip&&!f.hidden){const d=Math.hypot(f.x-x,f.z-z)-f.r;if(d<r)l.push([d,f])}return l.sort((a,b)=>a[0]-b[0]).map(a=>a[1])},
  nearest(x,z,r,seen){let b=null,bd=r;for(const f of this.foes)if(f.alive&&!f.hidden&&!(seen&&seen.has(f))){const d=Math.hypot(f.x-x,f.z-z)-f.r;if(d<bd){bd=d;b=f}}return b},
  later(t,fn){this.Q.push({t,fn})},                       // game time, cleared on area change
- hitstop(t){this.hs=Math.max(this.hs,t)},                // full freeze, real seconds
- slow(t,k=.3){this.sl=Math.max(this.sl,t);this.slk=k},   // slow motion, real seconds
+ /* freezes and slow motion are for the moments that count: G.rt (real seconds) keeps them apart */
+ hitstop(t){const n=this.rt||0;if(n<(this.hsN||0)&&!(t>=.065&&n>=(this.hsB||0)))return;this.hsN=n+.7;this.hsB=n+.3;this.hs=Math.max(this.hs,t*.8)},   // full freeze
+ slow(t,k=.3){const n=this.rt||0;if(t<.7&&n<(this.slN||0))return;this.slN=n+t+5;this.sl=Math.max(this.sl,t);this.slk=k},   // slow motion
  crowd(){const l=this.area?.lv||1;return Math.max(2,(l<4?2:l<9?3:l<20?4:5)+diff().tok)},   // how many ordinary foes may attack at the same moment
  token(f){if(this.tok.size>=(this.maxTok||this.crowd()))return false;this.tok.add(f);return true},untoken(f){this.tok.delete(f)},
  shoveAll(src,f){const P=this.P;if(P&&dist(P,src)<7){P.push(angTo(src,P),f)}},

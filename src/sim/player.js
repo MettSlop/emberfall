@@ -54,8 +54,8 @@ export class Player extends Actor{
  /* ---- actions ---- */
  busy(){return !!this.act&&!this.act.free}
  /* a tap never has to come faster than every .24 s: attack speed beyond that makes the strike heavier instead (not with k_flurry, which strikes by itself) */
- attack(){const w=this.wc,s=this.s,ds=this.act?.k==='dodge'||G.time-(this.dodgeE||-9)<.16;if(w.ammo&&this.ammo<1){if(!(G.time-this.dryT<.5)){this.dryT=G.time;sfx('deny',this,.5);emit('dry')}return false}if(w.ammo)this.ammo--;if(this.comboT<=0)this.combo=0;hook('attack',this);if(ds)this.combo=0;const st=ds?dashStep(w):w.steps[this.combo%w.steps.length],T0=st.dur/s.aspd,T=mx('k_flurry')?T0:Math.max(.24,T0),hold=this.wc.ranged;const tgt=this.tgt=this.target(w.rng+(hold?0:3.2));const ang=tgt?angTo(this,tgt):input.mx||input.mz?Math.atan2(input.mx,input.mz):this.ang;
-  this.ang=turn(this.ang,ang,3);let lu=0;if(st.lunge&&tgt){const g=dist(this,tgt)-tgt.r-this.r-.7;lu=clamp(g,0,st.lunge+.8)}else if(st.lunge)lu=.5;
+ attack(){const w=this.wc,s=this.s,ds=this.act?.k==='dodge'||G.time-(this.dodgeE||-9)<.16;if(w.ammo&&this.ammo<1){if(!(G.time-this.dryT<.5)){this.dryT=G.time;sfx('deny',this,.5);emit('dry')}return false}if(w.ammo)this.ammo--;if(this.comboT<=0)this.combo=0;hook('attack',this);if(ds)this.combo=0;const st=ds?dashStep(w):w.steps[this.combo%w.steps.length],T0=st.dur/s.aspd,T=mx('k_flurry')?T0:Math.max(.24,T0),hold=this.wc.ranged;const tgt=this.tgt=this.target(w.rng+(hold?0:2.4));const ang=tgt?angTo(this,tgt):input.mx||input.mz?Math.atan2(input.mx,input.mz):this.ang;
+  this.ang=turn(this.ang,ang,3);let lu=0;if(st.lunge&&tgt){const g=dist(this,tgt)-tgt.r-this.r-.7;lu=clamp(g,0,st.lunge+.2)}else if(st.lunge)lu=.5;
   const mv=hold&&(input.mx||input.mz);const d=this.A.dur(st.a);this.A.shot(mv?st.a+'@up':st.a,{speed:d*.92/T,fade:.05,out:.14});
   this.act={k:'atk',t:0,T,hit:T*st.hit,st,ang,tgt,hv:T/T0,lu:lu/(T*st.hit*.95),mv:hold?.45:.18,done:0};if(ds){this.dodgeE=-9;if(this.trailRb){this.trailRb.end();this.trailRb=null}this.iframe=Math.max(this.iframe,.12);emit('dash');hook('dash')}else this.combo++;this.comboT=T+.7;sfx(hold?(w.spellish?'cast':'bow'):st.big?'swingBig':'swing',this)}
  /* hold the button: the next strike gathers. Let go and it lands (moves.js) */
@@ -109,9 +109,7 @@ export class Player extends Actor{
   if(this.formCd>0)this.formCd-=dt;if(this.form>0&&!this.beast){this.form-=dt;if(this.form<=0)this.endForm()}else if(this.form>0){this.form-=dt*(G.time-this.bigT<1.5?.6:1);if(this.wings)this.wings.tick(dt);stage.form=Math.min(1,stage.form+dt*4);if(Math.random()<dt*38)fx.burst({x:this.x,y:1.1,z:this.z,n:1,tex:TEX.flame,c:[0xffb040,0xff2a00],s:[.8,.1],life:[.35,.7],spd:[.2,.8],up:[1.5,3],rad:.5,dy:.7,drag:1,k:1.3});if(this.form<=0)this.endForm()}else{const g=G.blaze.tier>2?G.blaze.glow*.42:0;stage.form=stage.form>g?Math.max(g,stage.form-dt*3):Math.min(g,stage.form+dt)}
   if(this.stun>0){this.stun-=dt;input.tap-=dt;this.act=null;this.rush=null;this.fly=0;this.step(dt,0,0);this.loco(0);this.anim(dt);return}
   keys();const mm=Math.min(1,Math.hypot(input.mx,input.mz)),ma=mm>.08?Math.atan2(input.mx,input.mz):null;this.holdT=input.atk?(this.holdT||0)+dt:0;
-  /* nothing near and still running: the stride opens up */
-  const quiet=!G.foes.some(f=>f.alive&&f.awake&&!f.hidden&&dist(f,this)<17);this.quietT=quiet&&!this.act&&mm>.8?(this.quietT||0)+dt:Math.max(0,quiet?(this.quietT||0)-dt*2:0);const sprint=this.sprint=clamp((Math.min(2.2,this.quietT)-(G.blaze.n?.25:1))/.8,0,1);
-  let sp=5.8*s.mspd*(this.slowK||1)*(this.beast?1.12:1)*(1+sprint*.24),vx=0,vz=0,a=this.act;
+  let sp=5.4*s.mspd*(this.slowK||1)*(this.beast?1.12:1)*1,vx=0,vz=0,a=this.act;
   // cancels
   if(take('dodge')&&(!a||a.k!=='dev'&&a.k!=='form'))this.dodge(),a=this.act;if(take('potion'))this.potion();if(take('form')&&!(a&&a.k==='dev'))this.ascend(),a=this.act;
   const free=!a||a.k==='chg'||(a.k!=='dodge'&&a.k!=='dev'&&a.k!=='form'&&a.done&&a.t>a.T*.72)||(a.k==='dodge'&&a.t>a.T*.8);
@@ -128,7 +126,9 @@ export class Player extends Actor{
    else if(a.k==='dev'){const f=a.f,k=Math.min(1,a.t/.2);if(a.t<.2){const g=angTo({x:a.sx,z:a.sz},f);this.ang=g;const tx=f.x-Math.sin(g)*(f.r+.75),tz=f.z-Math.cos(g)*(f.r+.75);this.x=a.sx+(tx-a.sx)*k;this.z=a.sz+(tz-a.sz)*k}if(!a.done&&a.t>=.34){a.done=1;this.devourHit(f)}}
    if(a&&a.t>=a.T){if(a.k==='dodge'){this.dodgeE=G.time;if(this.trailRb){this.trailRb.end();this.trailRb=null}}if(this.act===a)this.act=null}}
   else if(ma!==null){vx=input.mx*sp;vz=input.mz*sp;this.face(ma,dt,15)}
-  const rq=tickRush(this,dt);if(rq){const n=Math.max(1,Math.ceil(rq.v*dt/.35));for(let i=0;i<n;i++)this.step(dt/n,Math.sin(rq.ang)*rq.v,Math.cos(rq.ang)*rq.v);vx=vz=0}else this.step(dt,vx,vz);const v=Math.hypot(vx,vz);this.stillT=v<.7?(this.stillT||0)+dt:0;this.loco(a&&(a.k==='atk'&&!this.wc.ranged||a.k==='hvy'&&!(a.mv>.5))?0:v);this.runSpd=6.1;
+  /* on foot the body has weight: a moment to get going, a moment to stop */
+  if(a)this.ux=vx,this.uz=vz;else{const q=Math.min(1,dt*(ma!==null?13:17));vx=this.ux=(this.ux||0)+(vx-(this.ux||0))*q;vz=this.uz=(this.uz||0)+(vz-(this.uz||0))*q}
+  const rq=tickRush(this,dt);if(rq){const n=Math.max(1,Math.ceil(rq.v*dt/.35));for(let i=0;i<n;i++)this.step(dt/n,Math.sin(rq.ang)*rq.v,Math.cos(rq.ang)*rq.v);vx=vz=0}else this.step(dt,vx,vz);const v=Math.hypot(vx,vz);this.stillT=v<.7?(this.stillT||0)+dt:0;this.loco(a&&(a.k==='atk'&&!this.wc.ranged||a.k==='hvy'&&!(a.mv>.5))?0:v);this.runSpd=3.9;
   if(v>2&&(!a||a.k!=='dodge')){this.footT=(this.footT||0)+dt*v;if(this.footT>2.1){this.footT=0;sfx('step_'+(G.level.biome?.step||'dirt'),this,.5);if(stage.q)fx.burst({x:this.x,y:.1,z:this.z,n:1,tex:TEX.smoke,c:[0x8a7e80,0x302a30],s:[.25,.6],life:[.3,.5],spd:[.1,.5],up:[.2,.5],add:0,a:.28})}}
   this.anim(dt)}
  devTgt(){let b=null,bd=5.2;for(const f of G.foes)if(f.alive&&f.faltering&&!f.held){const d=dist(this,f)-f.r;if(d<bd){bd=d;b=f}}return b}

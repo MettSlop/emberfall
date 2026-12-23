@@ -15,8 +15,8 @@ import {on,emit,R,RI,TAU,chance,clamp,dist,wpick,pick,shuffle} from '../core/uti
 import {sfx,buzz} from '../core/audio.js';
 /* at: kills needed; T: seconds on the clock; burst: chance that a body goes up; s: stats while it burns; call: seconds between two bands from the dark */
 export const TIER=[{n:'',at:0,T:7.5,burst:0},
- {n:'Kindled',at:8,T:7.2,burst:0,s:{moveSpd:3,dmg:4}},{n:'Alight',at:22,T:6.6,burst:.15,s:{moveSpd:4,atkSpd:3,castSpd:3,dmg:8}},{n:'Blazing',at:45,T:6,burst:.28,call:14,s:{moveSpd:5,atkSpd:5,castSpd:5,dmg:13}},
- {n:'Wildfire',at:80,T:5.4,burst:.4,call:11,s:{moveSpd:6,atkSpd:7,castSpd:7,dmg:19}},{n:'Inferno',at:125,T:5,burst:.55,call:9,s:{moveSpd:8,atkSpd:9,castSpd:9,dmg:26}}];
+ {n:'Kindled',at:8,T:7.2,burst:0,s:{dmg:5}},{n:'Alight',at:22,T:6.6,burst:.15,s:{dmg:10}},{n:'Blazing',at:45,T:6,burst:.28,call:14,s:{dmg:16}},
+ {n:'Wildfire',at:80,T:5.4,burst:.4,call:11,s:{dmg:23}},{n:'Inferno',at:125,T:5,burst:.55,call:9,s:{dmg:32}}];
 const B=G.blaze={n:0,t:0,T:7,tier:0,glow:0,call:0,hunt:0};
 const NAMES=['Moth','Snuffer','Cold Hand','Lampbreaker','Wickeater','The Hush','Cinder Thief','Nightwarden'];
 const live=()=>G.level&&!G.safe&&G.P&&G.P.alive;

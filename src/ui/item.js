@@ -23,6 +23,13 @@ const signed=d=>{const a=Math.abs(d);return(d>0?'+':d<0?'\u2212':'')+(a<100&&a%1
 const plain=v=>String(v>=10?Math.round(v):Math.round(v*10)/10),cap=t=>t[0].toUpperCase()+t.slice(1);
 export function baseRows(it){const b=BASE[it.base],B=b.base,l=[];if(it.cls){const w=WCLASS[it.cls],n=w.steps.length,T=w.steps.reduce((a,s)=>a+s.dur,0);l.push(['Damage',Math.round(itemStats(it).wd)],[w.ranged?'Shots a second':'Attacks a second',(n/T*(1+(B.atkSpd||0)/100)).toFixed(2)],['Critical chance',Math.round(5+(w.critC||0)*100+(B.crit||0))+'%'])}
  for(const k in B){if(it.cls&&(k==='atkSpd'||k==='crit'))continue;const v=baseVal(it,k),q=STAT[k];if(v)l.push([cap(q[0]),(q[1]&&k!=='block'&&k!=='evade'?'+':'')+plain(v)+(q[1]||'')])}return l}
+/* what a target takes in a second of the full combo, crits included */
+const dps=it=>{const w=WCLASS[it.cls],B=BASE[it.base].base,T=w.steps.reduce((a,s)=>a+s.dur,0),m=w.steps.reduce((a,s)=>a+s.m*(1+((s.n||1)-1)*.5),0);return Math.round(itemStats(it).wd*m/T*(1+(B.atkSpd||0)/100)*(1+(.05+(w.critC||0)+(B.crit||0)/100)*.5))};
+/* the plain numbers of both, side by side */
+const numOf=v=>parseFloat(String(v).replace(/[^\d.-]/g,''))||0;
+function versus(it,cmp){const r=q=>new Map([...(q.cls&&it.cls&&cmp.cls&&!!WCLASS[it.cls].ranged===!!WCLASS[cmp.cls].ranged?[['Damage a second',dps(q)]]:[]),...baseRows(q).map(([n,v])=>[n==='Shots a second'?'Attacks a second':n,v])]),a=r(cmp),b=r(it),ks=[...new Set([...b.keys(),...a.keys()])];
+ const w=it.slot==='weapon'&&it.el,two=it.slot==='weapon'&&!canHold(it);
+ return ks.length?h('div.vs',h('div.vsh',h('span','Instead of ',h('em',{style:{color:RAR[cmp.rar].c}},cmp.n)),h('i','Now'),h('i','This')),ks.map(k=>{const x=numOf(a.get(k)??0),y=numOf(b.get(k)??0);return h('div'+(y>x?'.up':y<x?'.dn':''),h('span',k),h('i',String(a.get(k)??'\u2013')),h('b',String(b.get(k)??'\u2013')))}),w||two?h('p',w?[h('span.eltag.'+w,ELN[w]+': '),ELD[w].replace(/^./,c=>c.toLowerCase())+'. ']:'',two?'Needs both hands.':''):''):''}
 const baseBlock=it=>{const r=baseRows(it),two=it.slot==='weapon'&&!canHold(it),el=it.slot==='weapon'&&it.el;return r.length?h('div.bblk',r.map(([n,v])=>h('div',h('b',String(v)),h('span',n))),el||two?h('p',el?h('span.eltag.'+el,ELN[el]+': '):'',el?ELD[el].replace(/^./,c=>c.toLowerCase())+'. ':'',two?'Needs both hands.':''):''):''};
 /* name, kind and range of a property, for a closer look */
 const KD={p:'prefix',s:'suffix',x:'power'};
@@ -45,9 +52,9 @@ const powers=it=>{const u=it.uq&&UNIQ[it.uq],im=it.imp&&UNIQ[it.imp];return[...i
 export function itemHtml(it,cmp){const u=it.uq&&UNIQ[it.uq],d=cmp!==null&&S.gear[it.slot]!==it?deltaPower(it):null;
  const head=h('div.th',itemIcon(it,'xl'),h('div.tn',h('h2',it.n),h('p.ty',typeOf(it)+', level '+it.lv+(it.up?', tempered +'+it.up:'')),d!==null?h('p.dp'+(d>=.5?'.up':d<=-.5?'.dn':''),Math.abs(d)<.5?'Same Power':signed(d)+' Power'):''));
  const ls=itemLines(it),sig=ls.filter(e=>e.classList.contains('imp')),rest=ls.filter(e=>!sig.includes(e)),tiers=it.af.length>0,ul=h('ul'+(tiers?'.tap':''),rest),hint=tiers?h('p.ihint','Tap the properties for their ranges'):'';if(tiers)ul.addEventListener('click',()=>{const on=ul.classList.toggle('det');sfx('click');hint.textContent=on?'T1 is the best tier. Better tiers need a higher item level.':'Tap the properties for their ranges'});
- const out=[head,baseBlock(it),sig.length?h('ul.sig',sig):'',rest.length?ul:'',hint];if(u&&u.lore)out.push(h('p.lore',u.lore));
- if(d!==null){const c=changes(it).slice(0,8),off=it.slot==='weapon'&&S.gear.offhand&&!canPair(it,S.gear.offhand)?S.gear.offhand:it.slot==='offhand'&&S.gear.weapon&&!canPair(S.gear.weapon,it)?S.gear.weapon:null,lost=cmp?powers(cmp):[];
-  out.push(h('div.cmp',h('div.cmph',cmp?itemIcon(cmp,'xs'):'',h('span',cmp?['Instead of ',h('b',{style:{color:RAR[cmp.rar].c}},cmp.n)]:'Nothing worn in this slot yet')),c.length?h('div.chg',c.map(([n,v,s])=>h('div'+(v>0?'.up':'.dn'),h('span',n),h('b',signed(v)+s)))):'',lost.length?h('p.lost',h('b','You give up: '),lost.join('. ')+'.'):'',off?h('p.lost',h('b','Also comes off: '),off.n+'.'):''))}
+ const vs=d!==null&&cmp?versus(it,cmp):'';const out=[head,vs||baseBlock(it),sig.length?h('ul.sig',sig):'',rest.length?ul:'',hint];if(u&&u.lore)out.push(h('p.lore',u.lore));
+ if(d!==null){const c=changes(it).filter(q=>!(cmp&&it.cls&&q[0]==='Weapon damage')).slice(0,8),off=it.slot==='weapon'&&S.gear.offhand&&!canPair(it,S.gear.offhand)?S.gear.offhand:it.slot==='offhand'&&S.gear.weapon&&!canPair(S.gear.weapon,it)?S.gear.weapon:null,lost=cmp?powers(cmp):[];
+  out.push(h('div.cmp',vs?h('p.chh','What changes for you'):h('div.cmph',cmp?itemIcon(cmp,'xs'):'',h('span',cmp?['Instead of ',h('b',{style:{color:RAR[cmp.rar].c}},cmp.n)]:'Nothing worn in this slot yet')),c.length?h('div.chg',c.map(([n,v,s])=>h('div'+(v>0?'.up':'.dn'),h('span',n),h('b',signed(v)+s)))):'',lost.length?h('p.lost',h('b','You give up: '),lost.join('. ')+'.'):'',off?h('p.lost',h('b','Also comes off: '),off.n+'.'):''))}
  return h('div.ttip.r'+it.rar,out)}
 /* gold and materials, red where they do not suffice */
 export const costRow=c=>h('div.cost',c.gold?h('span'+(S.gold<c.gold?'.no':''),icon('two-coins'),c.gold.toLocaleString('en')):'',Object.entries(c.mat||{}).map(([k,n])=>h('span'+((S.mat[k]||0)<n?'.no':''),matImg(k),n+' '+MATS[k].n)));

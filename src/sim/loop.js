@@ -14,6 +14,6 @@ export function step(dt){if(G.paused||!G.P)return;G.time+=dt;S.st.time+=dt;
  for(const f of G.tok)if(!f.alive||!f.cur)G.tok.delete(f);
  tickShots(dt);tickZones(dt);tickDrops(dt);tickArea(dt);tickBlaze(dt)}
 /* how fast the world runs: calm, normal, fast (Settings) */
-const PACE=[.74,.86,1];
+const PACE=[.78,.9,1];
 /* wall-clock frame -> simulation time (pace, hit-stop, slow motion), sub-stepped */
-export function advance(rt){let dt=Math.min(rt,.05)*(PACE[S.opt.pace??1]||.86);if(G.hs>0){G.hs-=rt;dt*=.04}else if(G.sl>0){G.sl-=rt;dt*=G.slk}G.sdt=dt;if(dt>.026){step(dt/2);step(dt/2)}else step(dt);return dt}
+export function advance(rt){let dt=Math.min(rt,.05)*(PACE[S.opt.pace??1]||.9);G.rt=(G.rt||0)+rt;if(G.hs>0){G.hs-=rt;dt*=.04}else if(G.sl>0){G.sl-=rt;const e=Math.max(0,1-G.sl/.22);dt*=G.slk+(1-G.slk)*e*e}G.sdt=dt;if(dt>.026){step(dt/2);step(dt/2)}else step(dt);return dt}
