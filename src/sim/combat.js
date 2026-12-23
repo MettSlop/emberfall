@@ -10,6 +10,7 @@ import {propMat,T} from '../gfx/mat.js';
 import {stage,addLight,dropLight} from '../gfx/stage.js';
 import {emit,R,chance,clamp,dist,angTo,angDiff,TAU,fmt,pick} from '../core/util.js';
 import {sfx} from '../core/audio.js';
+import {counter,isHeavy} from './moves.js';
 /* ===================== statuses =====================
  burn/bleed/poison: damage over time (pow = damage per second). chill: slow, builds to freeze. shock: takes more damage. doom: stores damage and bursts.
  weak: deals 25% less. vuln: takes 20% more. slow: pow% slower. fear: runs away. */
@@ -36,7 +37,7 @@ function dot(a,d,el,src,id){if(a===G.P){G.P.takeDmg(d,{el,dot:1});return}d*=(1-(
 /* bosses shrug off part of a burst: up to 12% of their Life lands in full and 5% a second flows off again; what goes beyond counts for a fifth. Keeps a boss a fight for heroes who are far too strong */
 const soften=(b,d)=>{const M=b.maxHp;b.bst=Math.max(0,(b.bst||0)-(G.time-(b.bstT??G.time))*M*.05);b.bstT=G.time;const room=Math.max(0,M*.12-b.bst);if(d>room)d=room+(d-room)*.2;b.bst+=d;return d};
 export function hit(tgt,o){if(!tgt||!tgt.alive||tgt.invul)return 0;const P=G.P,s=P.s,tags=o.tags||['attack','melee'],h={el:'phys',m:1,more:1,inc:0,kb:2,stag:1,...o,tgt,tags,src:o.src||P};
- if(!h.proc)hook('pre',h);const el=h.el;let base=h.base??(tags.includes('spell')?s.spellB:s.weapon*1.0);let d=base*h.m*R(.92,1.08)*(1+(incOf(s,el,tags)+h.inc)/100);
+ if(!h.proc)hook('pre',h);const el=h.el;const hv=isHeavy(h),cn=hv&&tgt.cur&&tgt.cur.glint&&!tgt.cur.done;if(cn)h.more*=1.6;let base=h.base??(tags.includes('spell')?s.spellB:s.weapon*1.0);let d=base*h.m*R(.92,1.08)*(1+(incOf(s,el,tags)+h.inc)/100);
  if(h.ally)d=s.spellB*1.15*h.m*(1+((s.minion||0)+(s.dmg||0)*.5+h.inc)/100);d*=s.moreD*h.more*(P.form>0?(P.beast?tgt.boss||tgt.elite?1.6:1.15:1)*(1+(s.formD||0)/100):1);if(h.flat)d=h.m?d+h.flat:h.flat;
  const big=tgt.boss||tgt.elite;if(big)d*=1+(s.boss||0)/100;if(tgt.hp<tgt.maxHp*.5)d*=1+(s.lowdmg||0)/100;if(tgt.hp>tgt.maxHp*.8)d*=1+(s.fulldmg||0)/100;
  let crit=h.crit;if(P.buffs.riposte&&!h.ally&&!h.proc){crit=true;P.unbuff('riposte')}if(crit===undefined)crit=!h.ally&&Math.random()<s.critC+(h.critC||0);if(crit)d*=s.critM+(h.critM||0);
@@ -47,10 +48,10 @@ export function hit(tgt,o){if(!tgt||!tgt.alive||tgt.invul)return 0;const P=G.P,s
  else if(el==='frost'&&has(tgt,'burn')){const q=tgt.st.burn;d+=q.pow*q.t*1.2;clearStatus(tgt,'burn');word='Melt';wc=0xffd0a0;addStatus(tgt,'vuln',3,0,P);fx.burst({x:tgt.x,y:1,z:tgt.z,n:10,tex:TEX.smoke,c:[0xffffff,0x8899aa],s:[.6,1.6],life:[.4,.9],spd:[.5,2],up:[1,3],add:0,a:.4});emit('react','melt',tgt)}
  else if(crit&&has(tgt,'bleed')&&tgt.st.bleed.n>=3){const q=tgt.st.bleed;d+=q.pow*q.n*Math.min(q.t,4);clearStatus(tgt,'bleed');word='Rupture';wc=0xff4050;fx.burst({x:tgt.x,y:1,z:tgt.z,n:18,tex:TEX.glow,c:[0xff2030,0x600008],s:[.3,.06],life:[.4,.8],spd:[2,7],up:[1,5],grav:14,add:0});emit('react','rupture',tgt)}
  if(has(tgt,'shock')){d*=1+(.15+(tgt.st.shock.pow||0));if(el==='storm'&&!h.proc){const near=G.near(tgt.x,tgt.z,6,tgt).slice(0,2+mx('arcN'));for(const n of near){fx.beam({ax:tgt.x,az:tgt.z,bx:n.x,bz:n.z,c:0xffe04a,jag:.7,t:.2,w:.1});hit(n,{m:h.m*.4,el:'storm',tags,proc:1,kb:0})}if(near.length)sfx('zap',tgt)}}
- if(has(tgt,'vuln'))d*=1.2;if(tgt.broken>0)d*=1.5;if(has(tgt,'doom'))tgt.st.doom.k+=d;if(tgt.guardA!==undefined&&Math.abs(angDiff(tgt.ang,angTo(tgt,h.src)))<tgt.guardA&&!tgt.stun&&!tgt.broken&&!h.dotlike){d*=.25;h.stag*=1.6;fx.burst({x:tgt.x+Math.sin(tgt.ang)*.7,y:1.2,z:tgt.z+Math.cos(tgt.ang)*.7,n:6,tex:TEX.spark2,c:[0xffffff,0xffc070],s:[.4,.1],life:[.1,.25],spd:[2,5],up:[1,3]});sfx('clang',tgt);if(S.opt.num&&!(G.time-tgt.gT<.6)){tgt.gT=G.time;fx.num(tgt.x,2.4,tgt.z,'Guard',{c:0xb0c0d0,size:15})}}
+ if(has(tgt,'vuln'))d*=1.2;if(tgt.broken>0)d*=1.5;if(has(tgt,'doom'))tgt.st.doom.k+=d;if(tgt.guardA!==undefined&&Math.abs(angDiff(tgt.ang,angTo(tgt,h.src)))<tgt.guardA&&!tgt.stun&&!tgt.broken&&!h.dotlike&&!h.heavy){d*=.25;h.stag*=1.6;fx.burst({x:tgt.x+Math.sin(tgt.ang)*.7,y:1.2,z:tgt.z+Math.cos(tgt.ang)*.7,n:6,tex:TEX.spark2,c:[0xffffff,0xffc070],s:[.4,.1],life:[.1,.25],spd:[2,5],up:[1,3]});sfx('clang',tgt);if(S.opt.num&&!(G.time-tgt.gT<.6)){tgt.gT=G.time;fx.num(tgt.x,2.4,tgt.z,'Guard',{c:0xb0c0d0,size:15})}}
  d*=1-(tgt.res?.[el]||0)*(1-Math.min(.9,(s.pen||0)/100));d*=1-(tgt.dr||0);if(tgt.boss)d=soften(tgt,d);d=Math.max(1,d);h.dealt=d;h.crit=crit;
  // land it
- const ang=h.ang??angTo(h.src,tgt);tgt.hp-=d;tgt.hitBy=h;if(P.beast&&(tgt.boss||tgt.elite)&&!h.proc&&!h.ally)P.bigT=G.time;if(h.basic&&!h.proc&&!h.ally&&!P.beast&&!P.wc.ranged&&!(G.time<P.mpHT)){P.mpHT=G.time+.12;P.mp=Math.min(s.maxMp,P.mp+s.maxMp*.02*h.m)}const kb=h.kb*(tgt.boss?0:tgt.elite?.35:1);if(kb)tgt.push(ang,kb*3.2);tgt.flash(crit?0xfff0c0:null);
+ const ang=h.ang??angTo(h.src,tgt);tgt.hp-=d;tgt.hitBy=h;if(P.beast&&(tgt.boss||tgt.elite)&&!h.proc&&!h.ally)P.bigT=G.time;if(h.basic&&!h.proc&&!h.ally&&!P.beast&&!P.wc.ranged&&!(G.time<P.mpHT)){P.mpHT=G.time+.12;P.mp=Math.min(s.maxMp,P.mp+s.maxMp*.02*h.m)}const kb=h.kb*(tgt.boss?0:tgt.elite?.35:1);if(kb)tgt.push(ang,kb*3.2);if(hv&&!tgt.boss){tgt.hvT=G.time;tgt.slam=0}tgt.flash(crit?0xfff0c0:null);
  if(S.opt.num){const c=crit?0xffd24a:el==='phys'?0xf4ece0:EL[el][0];fx.num(tgt.x,tgt.height+.1,tgt.z,fmt(d),{c,crit,size:h.proc||h.ally?14:18});if(word)fx.num(tgt.x,tgt.height+.9,tgt.z,word,{c:wc,size:20,t:1})}
  if(!h.quiet)fx.impact(tgt.x-Math.sin(ang)*tgt.r*.6,tgt.height*.5,tgt.z-Math.cos(ang)*tgt.r*.6,el,crit?1.35:.9,ang);
  if(!h.ally&&!h.proc){G.hitstop(crit?.055:.028);if(crit){stage.c.shake<.25&&fx.shake(.16);S.st.crit++}sfx(h.snd||(tags.includes('melee')?'hit':'hit_'+h.el),tgt,crit?1.1:1)}
@@ -60,7 +61,7 @@ export function hit(tgt,o){if(!tgt||!tgt.alive||tgt.invul)return 0;const P=G.P,s
  const spow=d*(1+(s.dot||0)/100*.6);const app=(id,k=1)=>{if(id==='burn')addStatus(tgt,'burn',4,spow*.16*k*(1+(s.burnP||0)/100),P);else if(id==='poison')addStatus(tgt,'poison',5,spow*.055*k*(1+(s.poisonP||0)/100),P,Math.max(1,Math.round(k)));else if(id==='bleed')addStatus(tgt,'bleed',5,spow*.075*k*(1+(s.bleedP||0)/100),P);else if(id==='chill'){addStatus(tgt,'chill',3,0,P);tgt.chillB=(tgt.chillB||0)+34*k*(1+(s.freezeP||0)/100)*(tgt.elite?.45:1);if(tgt.chillB>=100&&!has(tgt,'freeze')){tgt.chillB=0;addStatus(tgt,'freeze',tgt.elite?1.1:2.1,0,P)}}else if(id==='shock')addStatus(tgt,'shock',4,.05*k+(s.shockP||0)/200,P);else if(id==='doom')addStatus(tgt,'doom',3,.05*k,P);else if(id==='stun'){if(!tgt.boss)tgt.stun=Math.max(tgt.stun,k*(tgt.elite?.4:1))}else addStatus(tgt,id,3*k,k*25,P)};
  if(h.st)for(const k in h.st){const v=h.st[k];if(Array.isArray(v)){if(chance(v[0]))app(k,v[1]??1)}else app(k,v)}
  if(!h.proc){if(s.leech&&!h.ally)P.heal(Math.min(d,tgt.maxHp)*s.leech/100,1);hook('hit',h);if(crit)hook('crit',h)}
- if(tgt.onHit)tgt.onHit(h);if(tgt.hp<=0&&tgt.alive)tgt.die(h);else if(tgt.alive&&!h.dotlike)tgt.react(h);
+ if(cn&&tgt.alive)counter(tgt,h);if(tgt.onHit)tgt.onHit(h);if(tgt.hp<=0&&tgt.alive)tgt.die(h);else if(tgt.alive&&!h.dotlike)tgt.react(h);
  return d}
 /* who can be hit */
 export const inShape=(o,a)=>{const dx=a.x-o.x,dz=a.z-o.z,d=Math.hypot(dx,dz);if(o.shape==='line'){const c=Math.cos(o.ang),s=Math.sin(o.ang),f=dx*s+dz*c,l=Math.abs(dx*c-dz*s);return f>-a.r&&f<o.len+a.r&&l<o.w/2+a.r}if(o.shape==='ring')return d<o.r+a.r&&d>o.r0-a.r;if(d>o.r+a.r)return false;if(o.arc&&d>a.r+.2)return Math.abs(angDiff(o.ang,Math.atan2(dx,dz)))<o.arc/2+Math.asin(Math.min(1,a.r/d))*.8;return true};

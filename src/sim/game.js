@@ -17,6 +17,6 @@ export const G={P:null,foes:[],allies:[],dead:[],shots:[],zones:[],things:[],dro
  token(f){if(this.tok.size>=(this.maxTok||this.crowd()))return false;this.tok.add(f);return true},untoken(f){this.tok.delete(f)},
  shoveAll(src,f){const P=this.P;if(P&&dist(P,src)<7){P.push(angTo(src,P),f)}},
  clear(){for(const l of['foes','dead','allies'])for(const a of this[l])a.remove();for(const q of this.shots){q.rb&&q.rb.end();q.m&&q.m.removeFromParent()}for(const d of this.drops)d.m&&d.m.removeFromParent();this.foes=[];this.dead=[];this.allies=[];this.shots=[];this.zones=[];this.things=[];this.drops=[];this.Q=[];this.tok.clear();this.over=false;this.scripted=false;this.hs=this.sl=0},
- spawn(){},souls(){},smash(){}  // filled in by foe spawner (area.js) and drops
+ spawn(){},souls(){},smash(){},jolt(){}  // filled in by foe spawner (area.js) and drops
 };
 globalThis.G=G;

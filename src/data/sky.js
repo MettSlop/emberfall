@@ -56,7 +56,7 @@ cl('scars','to','flower',[{resAll:3},{hpPct:3}],{n:'Old Scars',icon:'bandaged',f
 /* The Sword */
 cl('cleaver','sw','lens',[{attack:5},{phys:6}],{n:"Butcher's Arm",icon:'meat-cleaver',fx:{phys:12},g:[['vs','low',22]]});
 cl('groove','sw','spiral',[{bleedP:9},{phys:6}],{n:'Blood Groove',icon:'dripping-knife',fx:{bleedP:20},g:[['st','bleed',20,'melee']]});
-cl('footwork','sw','crescent',[{atkSpd:2},{agi:5}],{n:'Footwork',icon:'footprint',fx:{moveSpd:3},g:[['on','kill',4,{atkSpd:4},5]]});
+cl('footwork','sw','crescent',[{atkSpd:2},{agi:5}],{n:'Footwork',icon:'footprint',fx:{moveSpd:3},g:[['on','dash',4,{attack:24,atkSpd:10}]]});
 cl('mill','sw','wheel',[{melee:5},{str:5}],{n:'The Mill',icon:'giant',fx:{aoe:10},g:[['if','crowd',{melee:28}]]});
 /* The Maw */
 cl('bottom','mw','spiral',[{hunger:6}],{n:'Bottomless',icon:'stomach',fx:{hunger:12},g:[['get','kill',{hunger:1.5}]]});
@@ -81,7 +81,7 @@ cl('discharge','th','spiral',[{shockP:8},{storm:6}],{n:'Discharge',icon:'power-l
 /* The Pyre */
 cl('fuel','py','wheel',[{fire:6}],{n:'Dry Wood',icon:'log',fx:{fire:14},g:[['vs','burn',18]]});
 cl('bellows','py','lens',[{burnP:9},{fire:6}],{n:'Bellows',icon:'bellows',fx:{burnP:15},g:[['on','kill',5,{fire:8},5]]});
-cl('wideflame','py','flower',[{aoe:3},{area:5}],{n:'Room to Burn',icon:'flame-spin',fx:{aoe:12,area:16}});
+cl('wideflame','py','flower',[{aoe:3},{area:5}],{n:'Room to Burn',icon:'flame-spin',fx:{aoe:12},g:[['if','blaze',{area:24}]]});
 cl('hotblood','py','spiral',[{spell:5},{hpPct:3}],{n:'Hot Blood',icon:'boiling-bubbles',fx:{hpPct:6},g:[['if','low',{fire:35,castSpd:12,atkSpd:12}]]});
 /* The Winter Stag */
 cl('hardfrost','st','wheel',[{frost:6}],{n:'Hard Frost',icon:'ice-cube',fx:{frost:14},g:[['vs','chill',18]]});
@@ -104,27 +104,27 @@ cl('slowburn','se','spiral',[{dot:6}],{n:'Patience of Snakes',icon:'snake-spiral
 cl('needle2','se','lens',[{poisonP:8},{atkSpd:2}],{n:'Hollow Fang',icon:'syringe',fx:{poisonP:14},g:[['st','poison',30,'attack']]});
 cl('scales','se','crescent',[{resAll:3},{hpPct:3}],{n:'New Scales',icon:'coiling-curl',fx:{resAll:6},g:[['on','kill',6,{regenPct:.4,dr:2},5]]});
 /* The Bow */
-cl('steady','bo','lens',[{proj:5},{critMul:5}],{n:'Steady Hand',icon:'targeting',fx:{proj:12},g:[['vs','far',20]]});
+cl('steady','bo','lens',[{proj:5},{charged:8}],{n:'Steady Hand',icon:'targeting',fx:{proj:12},g:[['vs','far',20]]});
 cl('fletch','bo','wheel',[{proj:5}],{n:"Fletcher's Pride",icon:'arrow-flights',fx:{proj:14,pierce:1}});
-cl('quickdraw','bo','crescent',[{atkSpd:2},{agi:5}],{n:'Quick Draw',icon:'bow-arrow',fx:{atkSpd:5},g:[['on','dodge',4,{proj:30}]]});
+cl('quickdraw','bo','crescent',[{charged:8},{agi:5}],{n:'Quick Draw',icon:'bow-arrow',fx:{charged:20},g:[['on','dodge',4,{proj:30}]]});
 cl('close','bo','flower',[{attack:5},{hpPct:3}],{n:'Too Close',icon:'pointy-sword',fx:{hpPct:5},g:[['vs','near',16]]});
 /* the open sky: one beside every origin, the others between the constellations (at = roughly where) */
-cl('veteran',[-330,300],'flower',[{vit:5},{str:5}],{n:'Veteran',icon:'medal',fx:{hpPct:6,attack:12},g:[['get','kill',{hp:1}]]});
+cl('veteran',[-330,300],'flower',[{vit:5},{str:5}],{n:'Veteran',icon:'medal',fx:{hpPct:6},g:[['get','counter',{hp:12,sh:10}],['on','counter',6,{attack:30}]]});
 cl('student',[330,-300],'flower',[{int:5},{mpPct:4}],{n:'Night Lessons',icon:'graduate-cap',fx:{spell:14,mpPct:8},g:[['get','crit',{mp:2},.5]]});
 cl('oldtrick',[300,330],'flower',[{agi:5},{crit:1}],{n:'An Old Trick',icon:'card-exchange',fx:{critMul:18},g:[['on','dodge',3,{crit:12}]]});
-cl('tinder',[-330,-300],'flower',[{hunger:6},{str:5}],{n:'Tinder',icon:'flint-spark',fx:{hunger:10,formD:8},g:[['if','hungry',{dmg:12}]]});
-cl('siege',[-560,560],'wheel',[{stagger:8},{str:5}],{n:'Siege Work',icon:'ram-profile',fx:{stagger:20},g:[['on','broke',6,{dmg:25}]]});
-cl('metronome',[540,60],'lens',[{castSpd:2},{atkSpd:2}],{n:'Metronome',icon:'metronome',fx:{},g:[['on','cast',5,{atkSpd:16}],['on','kill',5,{castSpd:8},2]]});
+cl('tinder',[-330,-300],'flower',[{blazeT:6},{str:5}],{n:'Tinder',icon:'flint-spark',fx:{blazeT:18},g:[['if','blaze',{dmg:14}]]});
+cl('siege',[-560,560],'wheel',[{stagger:8},{charged:8}],{n:'Siege Work',icon:'ram-profile',fx:{stagger:20,charged:25},g:[['on','broke',6,{dmg:25}]]});
+cl('metronome',[540,60],'lens',[{castSpd:2},{atkSpd:2}],{n:'Metronome',icon:'metronome',fx:{},g:[['on','cast',5,{attack:22}],['on','charged',5,{spell:28}]]});
 cl('trinity',[620,-840],'wheel',[{elem:5}],{n:'Trinity',icon:'triple-corn',fx:{fire:16,frost:16,storm:16}});
 cl('bane',[-560,-760],'lens',[{boss:5},{attack:5}],{n:"Giant's Bane",icon:'minotaur',fx:{boss:14},g:[['vs','big',10]]});
 cl('wander',[480,-1400],'crescent',[{moveSpd:1},{gold:8}],{n:'Wanderer',icon:'hiking',fx:{moveSpd:5,xpPct:5},g:[['if','calm',{moveSpd:15}]]});
 cl('lifeline',[-480,-1400],'wheel',[{hpPct:3},{leech:.2}],{n:'Lifeline',icon:'life-support',fx:{leech:.8},g:[['if','low',{leech:2,dr:8}]]});
-cl('hourglass',[560,880],'wheel',[{cdr:2}],{n:'Hourglass',icon:'hourglass',fx:{cdr:8},g:[['get','kill',{cd:.25},.4]]});
+cl('hourglass',[560,880],'wheel',[{cdr:2}],{n:'Hourglass',icon:'hourglass',fx:{cdr:8},g:[['get','blaze',{cd:5}],['get','kill',{cd:.2},.4]]});
 cl('beasteye',[-520,960],'crescent',[{critMul:5},{fulldmg:6}],{n:"Beast's Eye",icon:'beast-eye',fx:{critMul:20},g:[['on','crit',5,{critMul:5},5]]});
 cl('campfire',[430,1500],'spiral',[{resAll:3},{vit:5}],{n:'Campfire',icon:'campfire',fx:{resAll:6,regenPct:.4},g:[['if','full',{dmg:16}]]});
 cl('lonely',[-440,1500],'lens',[{dmg:3},{hpPct:3}],{n:'One on One',icon:'swan',fx:{dmg:8},g:[['if','alone',{dr:10,crit:6}]]});
 cl('second',[-440,-160],'crescent',[{armorPct:6},{evade:1}],{n:'Second Skin',icon:'leather-armor',fx:{armorPct:12,evade:3},g:[['on','evade',4,{dmg:16}]]});
-cl('match',[190,-420],'lens',[{formD:5},{spell:5}],{n:'Slow Match',icon:'match-tip',fx:{formD:10},g:[['get','cast',{hunger:2},.5]]});
+cl('match',[190,-420],'lens',[{blazeT:6},{spell:5}],{n:'Slow Match',icon:'match-tip',fx:{blazeT:14},g:[['on','blaze',9,{spell:22,castSpd:12}]]});
 cl('redapp',[-190,-420],'lens',[{attack:5},{hunger:6}],{n:'Red Appetite',icon:'flame-claws',fx:{attack:10},g:[['get','crit',{hunger:1.5},.4]]});
 cl('reading',[610,330],'lens',[{spell:5},{elem:4}],{n:'Second Reading',icon:'open-book',fx:{spell:12},g:[['on','crit',5,{spell:9},3]]});
 cl('fog',[470,810],'flower',[{evade:1},{mpPct:4}],{n:'Fog Walker',icon:'fog',fx:{evade:3},g:[['on','dodge',3,{dr:14}]]});
@@ -133,7 +133,7 @@ cl('mercy',[-400,1260],'flower',[{proj:5},{poison:6}],{n:"Hunter's Mercy",icon:'
 cl('longway',[520,1680],'crescent',[{dot:6},{moveSpd:1}],{n:'The Long Way Round',icon:'path-distance',fx:{moveSpd:3},g:[['if','run',{dot:28}]]});
 cl('brother',[-930,-800],'lens',[{block:2},{minion:7}],{n:'Shield Brother',icon:'vibrating-shield',fx:{minion:14},g:[['if','shield',{dmg:15,minion:20}]]});
 cl('drystorm',[1080,-800],'flower',[{fire:6},{storm:6}],{n:'Dry Storm',icon:'cloud-ring',fx:{},g:[['vs','burn',12],['vs','shock',12]]});
-cl('blunt',[-820,-10],'wheel',[{armorPct:6},{phys:6}],{n:'Blunt Truth',icon:'warhammer',fx:{phys:10,stagger:12},g:[['vs','stun',28]]});
+cl('blunt',[-820,-10],'wheel',[{charged:8},{phys:6}],{n:'Blunt Truth',icon:'warhammer',fx:{phys:10,stagger:12},g:[['vs','stun',28]]});
 cl('steam',[960,30],'lens',[{fire:6},{frost:6}],{n:'Steam',icon:'steam',fx:{},g:[['vs','burn',12],['vs','chill',12]]});
 cl('broads',[-660,1760],'wheel',[{bleedP:9},{proj:5}],{n:'Broadheads',icon:'wave-crest',fx:{bleedP:16},g:[['st','bleed',25,'proj']]});
 cl('gazer',[-700,-1800],'wheel',[{all:2},{mpPct:4}],{n:'Stargazer',icon:'spyglass',fx:{all:8,xpPct:8}});

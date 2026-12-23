@@ -58,7 +58,7 @@ export async function enterArea(r,a,o={}){const reg=REG[r],A=reg.areas[a],b=BIOM
  for(const m of L.rooms)for(let i=rnd.RI(1,3);i--;){const s=L.spot(rnd,.7,m.x,m.z,m.r);if(L.D(s.x,s.z)<1.6&&L.D(s.x,s.z)>.7)crate(s.x,s.z,rnd)}
  const X=L.exit,last=a===reg.areas.length-1;const g=G.area.gate=THING.gate({x:X.x,z:X.z-X.r*.62,label:last?'Face the '+(reg.bossT||'boss'):'Onward',locked:'Something still guards this gate',go:()=>emit('go',last?{r,boss:1}:{r,a:a+1})});
  for(const f of ONAREA)f(G.area,L,rnd);finishArea();save()}
-export function placePlayer(x,z){const P=G.P;if(!P||!P.A)G.P=new Player();else stage.scene.add(P.A.root);G.P.act=null;G.P.at(x,z);G.P.ang=Math.PI;stage.c.snap=1;setEar(G.P)}
+export function placePlayer(x,z){const P=G.P;if(!P||!P.A)G.P=new Player();else stage.scene.add(P.A.root);G.P.act=G.P.rush=null;G.P.fly=0;G.P.at(x,z);G.P.ang=Math.PI;stage.c.snap=1;setEar(G.P)}
 export function finishArea(){G.level.cull(G.P.x,G.P.z);hook('enter',G.P);emit('area',G.area);emit('loading',0)}
 /* ---- crates and pots ---- */
 const crates=new Set();

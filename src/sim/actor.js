@@ -8,7 +8,7 @@ export class Actor{
  at(x,z){this.x=x;this.z=z;this.place();return this}
  place(){this.y=G.level?G.level.height(this.x,this.z):0;if(this.A){const r=this.A.root;r.position.set(this.x,this.y+(this.fly||0)-this.sink,this.z);r.rotation.y=this.ang}}
  /* move with collision. vx,vz in m/s; k* is knockback that decays */
- step(dt,vx,vz){this.x+=(vx+this.kx)*dt;this.z+=(vz+this.kz)*dt;const f=Math.exp(-9*dt);this.kx*=f;this.kz*=f;if(!this.ghost)G.level.resolve(this,this.r);this.vx=vx;this.vz=vz;this.place()}
+ step(dt,vx,vz){this.x+=(vx+this.kx)*dt;this.z+=(vz+this.kz)*dt;const f=Math.exp(-9*dt);this.kx*=f;this.kz*=f;if(!this.ghost&&G.level.resolve(this,this.r)&&f<1&&this.kx*this.kx+this.kz*this.kz>40)this.wallT=G.time;this.vx=vx;this.vz=vz;this.place()}
  face(a,dt,rate=14){this.ang=turn(this.ang,a,rate*dt)}
  push(ang,f){f/=this.mass;this.kx+=Math.sin(ang)*f;this.kz+=Math.cos(ang)*f}
  /* idle / walk / run by current speed */

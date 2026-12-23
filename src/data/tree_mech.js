@@ -285,8 +285,8 @@ mech({
 /* ===== clusters of the sky (sky.js): rules in plain data, texts from the same data in tree.js ===== */
 const dst=f=>Math.hypot(f.x-G.P.x,f.z-G.P.z)-f.r;
 const VSF={burn:f=>has(f,'burn'),chill:f=>has(f,'chill')||has(f,'freeze'),shock:f=>has(f,'shock'),poison:f=>has(f,'poison'),bleed:f=>has(f,'bleed'),stun:f=>f.stun>0||has(f,'freeze')||f.broken,low:f=>f.hp<f.maxHp*.35,full:f=>f.hp>=f.maxHp*.999,big,far:f=>dst(f)>6,near:f=>dst(f)<3};
-const IFF={low:P=>P.hp<P.maxHp*.5,full:P=>P.hp>P.maxHp*.9,mana:P=>P.mp>P.s.maxMp*.7,still:P=>Math.hypot(P.vx,P.vz)<.5,run:P=>Math.hypot(P.vx,P.vz)>2.5,crowd:P=>G.near(P.x,P.z,5).length>=3,alone:P=>G.near(P.x,P.z,8).length===1,ally:()=>(G.allies||[]).some(a=>a.alive),shield:P=>P.shield>0,form:P=>P.form>0,hungry:P=>P.hunger>=70,calm:P=>!G.near(P.x,P.z,12).length};
-const HK={kill:'kill',crit:'crit',dodge:'dodge',perfect:'perfect',block:'block',evade:'evade',hurt:'hurt',cast:'cast',potion:'potion',devour:'devour',broke:'broke',elite:'kill'};
+const IFF={low:P=>P.hp<P.maxHp*.5,full:P=>P.hp>P.maxHp*.9,mana:P=>P.mp>P.s.maxMp*.7,still:P=>Math.hypot(P.vx,P.vz)<.5,run:P=>Math.hypot(P.vx,P.vz)>2.5,crowd:P=>G.near(P.x,P.z,5).length>=3,alone:P=>G.near(P.x,P.z,8).length===1,ally:()=>(G.allies||[]).some(a=>a.alive),shield:P=>P.shield>0,form:P=>P.form>0,hungry:P=>P.hunger>=70,calm:P=>!G.near(P.x,P.z,12).length,blaze:()=>G.blaze.tier>0};
+const HK={kill:'kill',crit:'crit',dodge:'dodge',perfect:'perfect',block:'block',evade:'evade',hurt:'hurt',cast:'cast',potion:'potion',devour:'devour',broke:'broke',elite:'kill',counter:'counter',charged:'charged',dash:'dash',blaze:'blaze'};
 for(const c of CL){const g=c.n.g;if(!g)continue;const id='g_'+c.id,M={},put=(k,f)=>{const o=M[k];M[k]=o?(a,b,x)=>{o(a,b,x);f(a,b,x)}:f};
  g.forEach(([t,a,b,e,d],i)=>{const key=id+i;
   if(t==='vs')put('pre',h=>{if(!h.ally&&VSF[a](h.tgt))h.more*=1+b/100});

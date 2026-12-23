@@ -30,7 +30,7 @@ const v=new T.Vector3(),PT=new T.Vector3();
 export function updateStage(dt,rt,focus,look){const {cam,c,sun,ember,pts}=stage;U.uTime.value+=dt;
  const k=1-Math.exp(-7*dt);if(c.snap){c.x=focus.x;c.y=focus.y;c.z=focus.z;c.snap=0}c.x+=(focus.x-c.x)*k;c.y+=(focus.y-c.y)*k*.6;c.z+=(focus.z-c.z)*k;
  c.lookX=damp(c.lookX,look?look.x:0,2.6,dt);c.lookZ=damp(c.lookZ,look?look.z:0,2.6,dt);c.zoom=damp(c.zoom,c.zt,3,dt);c.shake=Math.max(0,c.shake-rt*2.2);
- let tx=c.x+c.lookX,ty=c.y+.9,tz=c.z+c.lookZ,D=stage.distBase*c.zoom,yaw=c.yaw,pit=c.pitch;
+ let tx=c.x+c.lookX,ty=c.y+.9,tz=c.z+c.lookZ,D=stage.distBase*c.zoom*(c.zx=damp(c.zx||1,c.zxt||1,1.7,dt)),yaw=c.yaw,pit=c.pitch;
  if(c.cine){const q=c.cine;q.t=Math.min(1,(q.t||0)+rt/(q.in||.8));const e=q.out!==undefined?(q.out=Math.max(0,q.out-rt/.7)):q.t,s=e*e*(3-2*e);tx=lerp(tx,q.x,s);ty=lerp(ty,q.y??1.4,s);tz=lerp(tz,q.z,s);D=lerp(D,q.d||9,s);yaw=lerp(yaw,q.yaw||0,s)+(q.spin||0)*(q.k=(q.k||0)+rt);pit=lerp(pit,q.pitch||.45,s);if(q.out===0)c.cine=null}
  const lk=c.cine?.32+.68*Math.min(1,Math.max(0,(D-3)/5.5)):1;   // close-ups: lamps that light a whole clearing would burn a face out
  const cp=Math.cos(pit),sp=Math.sin(pit),s2=c.shake*c.shake;
