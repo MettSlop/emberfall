@@ -9,6 +9,7 @@ export const xpNeed=l=>Math.round(60*Math.pow(l,1.55)+Math.pow(1.11,l)*18);
 export const mpScale=l=>1+.034*(l-1);
 export const SRC=[];                                             // functions ()=>statObject|null, registered by items, tree, skills, souls, bonds
 export const addSource=f=>{SRC.push(f)};
+export const PRE=[];                                             // functions (s)=>void, run when everything is added up and nothing is derived yet
 export const ORIGIN={soldier:{str:4,int:0,agi:1,vit:4},scholar:{str:0,int:6,agi:1,vit:2},thief:{str:1,int:1,agi:6,vit:1},ember:{str:3,int:0,agi:3,vit:3}};
 export const STAT={ammo:['more shots before you reload'], // key:[label, suffix, decimals]  used by tooltips and the character sheet
  hp:['Life'],mp:['Mana'],hpPct:['Life','%'],mpPct:['Mana','%'],armor:['Armour'],armorPct:['Armour','%'],hpRegen:['Life per second','',1],mpRegen:['Mana per second','',1],regenPct:['of Life regenerated per second','%',1],
@@ -26,6 +27,7 @@ export function calcStats(P){const s={mx:{}},more={};
  const g=l-1;add({str:g*(.5+O.str*.09),int:g*(.5+O.int*.09),agi:g*(.5+O.agi*.09),vit:g*(.6+O.vit*.09)});
  for(const f of SRC)add(f(P));if(P)for(const id in P.buffs){const b=P.buffs[id];if(b.s)add(typeof b.s==='function'?b.s(b):b.n>1?mul(b.s,b.n):b.s)}
  if(s.all)for(const a of['str','int','agi','vit'])s[a]+=s.all;for(const a of['str','int','agi','vit'])s[a]=Math.floor(s[a]);
+ for(const f of PRE)f(s);
  const v=k=>s[k]||0;
  // attributes
  s.attack=v('attack')+s.str*1.1;s.spell=v('spell')+s.int*1.1;s.proj=v('proj')+s.agi*.35;s.crit=v('crit')+s.agi*.12;s.critMul=v('critMul')+s.agi*.4;s.atkSpd=v('atkSpd')+s.agi*.15;s.mpPct=v('mpPct')+s.int*.6;s.cdr=v('cdr')+s.int*.12;s.hpPct=v('hpPct')+s.vit*.8;s.armorPct=v('armorPct')+s.str*.5;

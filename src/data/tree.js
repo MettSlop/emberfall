@@ -1,8 +1,9 @@
-// The passive tree: a night sky of twelve constellations around the Ember Heart, plus six ascendancies in its centre.
+// The passive tree: a night sky of sixteen constellations around the Ember Heart, plus the ascendancies in its centre.
 // Content only: stars, their stats and texts, the layout, and the allocation rules. Mechanics (t_*, k_*, a_*) live in tree_mech.js.
 //  small star  {fx}: one stat, three sizes.   notable (N below, and in the clusters of sky.js) and keystone (K below): {n,icon,d:text,fx:stats,mx:mechanics (default {t_id:1} / {k_id:1})}
 //  Where everything stands, and the clusters: sky.js. After a change there run node tools/sky.mjs.
 //  dark stars (t:'d'), hollow stars (t:'h', sockets for fallen stars) and the constellations' blessings: content in stars.js, rules here.
+//  nameless stars (t:'m') take a name the player chooses, pairs of notables answer each other: names.js. S.named = {star id: name id}
 //  S.tree = ids of lit stars. S.asc = {id,n:[ids]}. S.fs = fallen stars you own, S.sock = {hollow id: fallen star id}, S.bless = {constellation: 0..2}.
 import {S,save} from '../core/state.js';
 import {addSource,STAT,POW} from '../sim/stats.js';
@@ -11,10 +12,44 @@ import {on,emit} from '../core/util.js';
 import {DARK,BLESS,BLESS_N,REACH,genStar,crushGold,SHRINK} from './stars.js';
 import {build,CL} from './sky.js';
 import {PLACE} from './sky_pos.js';
+import {said} from './rules.js';
+import {NAMES,NAME,PAIRS} from './names.js';
+STAT.raiseN??=['more raised dead at once'];STAT.raiseHp??=['Life of your allies','%'];STAT.rigN??=['more machines at once'];STAT.rigP??=['Machine damage','%'];STAT.rigT??=['longer lasting machines','%'];
 STAT.pen??=['of enemy resistance ignored','%'];STAT.chain??=['bounce for your projectiles'];STAT.regenPct=['of Life regenerated per second','%',1];
 export const ASC_LV=[12,25,35,45];
 /* ================= notables ================= */
 const N={
+ // The Hand
+ soil:{n:'Turned Soil',icon:'spade',d:'Every fifth kill opens the ground: 220% shadow damage within 4 metres, and everything there is Weakened for 4 seconds.'},
+ toll2:{n:'The Bell Tolls',icon:'ringing-bell',d:'Every 7 seconds of battle a bell tolls. Every foe within 9 metres that is below half Life takes 220% shadow damage.'},
+ grip:{n:'Cold Grip',icon:'raise-zombie',d:'Every 4 seconds a hand comes out of the ground and holds the foe closest to you for 1.6 seconds, elites half as long. Bosses it only slows.'},
+ finger:{n:'The Pointing Finger',icon:'pointing',d:'Your allies deal 45% more damage to the foe you struck last.'},
+ candles:{n:'Nine Candles',icon:'candles',d:'Each kill lights a candle around you for 12 seconds, 4% damage each. The ninth puts them all out at once: 500% fire damage within 6 metres.'},
+ crown:{n:'Court of Bones',icon:'crown-of-thorns',d:'When an elite or a boss dies, your allies heal completely and deal 60% more damage for 10 seconds.'},
+ ferry:{n:'Fare for the Ferry',icon:'two-coins',d:'A killing blow takes a tenth of your gold instead, at least 100, and leaves you a third of your Life. Once every 2 minutes.'},
+ cold2:{n:'Catching Death',icon:'cold-heart',d:'When a foe dies, the one closest to it takes a quarter of the dead one\'s Life as shadow damage. A tenth, if it was an elite or a boss.'},
+ // The Wheel
+ powder:{n:'Powder Trail',icon:'powder-bag',d:'Every third skill leaves a keg where you stand. It blows after 1.4 seconds: 280% fire damage within 4 metres.'},
+ spring:{n:'Wound Tight',icon:'spring',d:'Every 10 seconds of battle a spring lets go in you: 30% attack and cast speed for 4 seconds.'},
+ flywheel:{n:'Flywheel',icon:'gears',d:'Every weapon strike adds 3% attack speed, up to 30%. Two seconds without one, and it stops.'},
+ counterw:{n:'Counterweight',icon:'weight-crush',d:'Charged strikes bring a weight down with them: 200% damage within 3 metres, and a stun of 0.7 seconds.'},
+ axle:{n:'The Axle',icon:'stone-wheel',d:'Two iron gears turn around you and grind everything within 3 metres: 120% damage a second.'},
+ spares:{n:'Spare Parts',icon:'screwdriver',d:'Breaking a foe or slaying an elite gives you a shield worth 20% of your Life and takes 2 seconds off every cooldown.'},
+ // The Hourglass
+ early:{n:'The Early Hour',icon:'sunrise',d:'When a fight begins you deal 35% more damage for 8 seconds.'},
+ lateh:{n:'The Late Hour',icon:'night-sky',d:'You deal 1% more damage for every second a fight has lasted, up to 40%.'},
+ overtime:{n:'Overtime',icon:'extra-time',d:'When your class power runs out all your skills are ready again, and you attack and cast 25% faster for 8 seconds.'},
+ rewind:{n:'Rewind',icon:'anticlockwise-rotation',d:'When you fall below 35% Life, you get back the Life you had 3 seconds earlier. Once every 30 seconds.'},
+ grain:{n:'Grain by Grain',icon:'quicksand',d:'Every hit you land takes a tenth of a second off every cooldown.'},
+ stillness:{n:'The Clock Stops',icon:'stopwatch',d:'Every eighth skill stops the clock: foes within 8 metres stand still for 1.6 seconds, elites half as long.'},
+ // The Scales
+ verdict:{n:'The Verdict',icon:'gavel',d:'You deal 22% more damage to foes with a larger share of their Life left than you. All others deal 12% less to you.'},
+ tip:{n:'Tipping Point',icon:'falling-boulder',d:'When a foe falls below half Life the scales tip: it is struck once more for 180% damage.'},
+ debt:{n:'Paid in Kind',icon:'blood',d:'A hit that takes a tenth of your Life gives you back a tenth of your Mana. And so on.'},
+ tare:{n:'Give and Take',icon:'cycle',d:'Weapon strikes return 2 Mana and skill hits heal 0.8% of your Life, each up to three times a second.'},
+ interest:{n:'Interest',icon:'receive-money',d:'Healing beyond full Life becomes a shield, up to 30% of your Life.'},
+ ballast:{n:'Ballast',icon:'anchor',d:'Every 10 points of your lowest attribute add 3% damage.'},
+ measure:{n:'Made to Measure',icon:'measure-tape',d:'Your bonus spell damage is never less than two thirds of your bonus attack damage, and the other way round.'},
  // The Sword
  third:{n:'Third Strike',icon:'crossed-slashes',d:'The last blow of every combo lands a second time for 70% damage.'},
  toll:{n:"Breaker's Toll",icon:'hammer-break',fx:{stagger:20},d:'Breaking an elite or boss sends out a shockwave: 250% damage to everything within 6 metres, stunning it for 1.5 seconds.'},
@@ -97,6 +132,14 @@ const N={
  heart:{n:'Cinderheart',icon:'fire-gem',d:'Every 4 Hunger you hold adds 1% damage. While your class power burns it counts as full.'}};
 /* ================= keystones ================= */
 const K={
+ graveyard:{n:'Let the Dead Do It',icon:'graveyard',fx:{raiseN:2},d:'Your allies deal 60% more damage. Your own hits deal 45% less.'},
+ lastone:{n:'Already Dead',icon:'coffin',d:'Your Life is halved. You deal 35% more damage, and every kill heals 4% of your Life.'},
+ clockwork:{n:'Like Clockwork',icon:'clockwork',d:'You never land critical hits. Instead every fourth hit deals 2.6 times its damage.'},
+ fuse2:{n:'Bigger Is Better',icon:'rolling-bomb',d:'Hits that strike an area deal 40% more damage. Everything else you do deals 30% less.'},
+ borrowed:{n:'Borrowed Time',icon:'time-trap',d:'Your skills recover twice as fast. Each one costs 3% of your Life on top.'},
+ now:{n:'High Tide, Low Tide',icon:'big-wave',d:'Your strength comes in waves: for 5 seconds you deal 60% more damage, for the next 5 you deal 20% less.'},
+ evenhand:{n:'Even Hands',icon:'scales',d:'Your four attributes become equal: each is the average of all four, plus a quarter.'},
+ glasssc:{n:'Weighed and Wanting',icon:'heart-tower',d:'Your damage follows your Life: 55% more at full Life, sinking to 25% less when you are almost dead.'},
  titan:{n:'The Heavy Hand',icon:'gauntlet',d:'You cannot land critical hits. Every hit deals 35% more damage and staggers twice as hard.'},
  thicket:{n:'Living Thicket',icon:'heavy-thorny-triskelion',fx:{thorns:6},d:'Your Thorns deal triple damage and strike everything within 3 metres when you are hit. Your own hits deal 40% less.'},
  mount:{n:'The Mountain',icon:'mountains',d:'You no longer dodge. The dodge button braces you instead: for 1.2 seconds you take 80% less damage and stun whoever strikes you.'},
@@ -119,24 +162,27 @@ const K={
  patient:{n:'The Patient Hand',icon:'sands-of-time',d:'After a full second without striking, your next weapon strike is a combo finisher and deals double damage. Every other strike deals 40% less.'},
  still:{n:'Still as Stone',icon:'meditation',d:'Stand still for half a second and you deal 45% more damage and take 20% less. While you move you deal 25% less.'}};
 /* ================= the sky: figures, clusters and roads come from sky.js, their places from sky_pos.js ================= */
-const COND={burn:'Burning',chill:'Chilled',shock:'Shocked',poison:'Poisoned',bleed:'Bleeding',stun:'Stunned or Frozen'},VS={low:'foes below 35% Life',full:'foes at full Life',big:'elites and bosses',far:'foes more than 6 metres away',near:'foes within 3 metres'};
-const IF={low:'Below half Life',full:'Above 90% Life',mana:'Above 70% Mana',still:'While you stand still',run:'While you run',crowd:'With three or more foes within 5 metres',alone:'With exactly one foe within 8 metres',ally:'While an ally fights beside you',shield:'While a shield protects you',form:'While your class power burns',hungry:'Above 70 Hunger',calm:'With no foe within 12 metres',blaze:'While you are ablaze'};
-const ON={kill:'a kill',crit:'a critical hit',dodge:'a dodge',perfect:'a perfect dodge',block:'a block',evade:'an evaded hit',hurt:'being struck',cast:'using a skill',potion:'a potion',devour:'a Devour',broke:'breaking a foe',elite:'slaying an elite or boss',counter:'a counter',charged:'a charged strike',dash:'a strike out of a dodge',blaze:'your Blaze grows brighter'},EACHW={kill:'Kills',crit:'Critical hits',dodge:'Dodges',perfect:'Perfect dodges',block:'Blocks',evade:'Evaded hits',cast:'Skills',devour:'Devouring a foe',elite:'Slain elites and bosses',counter:'Counters',blaze:'A Blaze that grows brighter'};
-const BY={melee:'Melee hits',attack:'Weapon attacks',proj:'Projectiles',any:'Your hits'},CAUSE={bleed:'cause Bleeding',poison:'Poison',shock:'Shock',chill:'Chill',burn:'cause Burning'};
-const low=k=>{const [l,u]=STAT[k]||[k];return[(u||''),/^(Life|Mana)$/.test(l)?l:l[0].toLowerCase()+l.slice(1)]},list=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0],stt=o=>list(Object.entries(o).map(([k,v])=>(k==='dr'||k==='leech'||k==='regenPct'?'':'+')+v+low(k)[0]+' '+low(k)[1]));
-const said=g=>{const [t,a,b,c,d]=g;return t==='vs'?`You deal ${b}% more damage to ${COND[a]?COND[a]+' foes':VS[a]}.`:t==='if'?`${IF[a]}: ${stt(b)}.`:t==='on'?`${stt(c)} for ${b} seconds after ${ON[a]}${d?`, stacking up to ${d} times`:''}.`:t==='st'?`${BY[c]} have a ${b}% chance to ${CAUSE[a]}.`:
- `${EACHW[a]} ${/^(Devouring|A )/.test(EACHW[a])?'gives':'give'} back ${list(Object.entries(b).map(([k,v])=>k==='hp'?v+'% of your Life':k==='mp'?v+' Mana':k==='sh'?`a shield worth ${v}% of your Life`:k==='cd'?v+' seconds of every cooldown':v+' Hunger'))}.`};
 const SKY=build(PLACE),FB={};
 export const FIGS=SKY.figs.map(F=>FB[F.id]={...F,nodes:[]}),NODES=[],TREE={},EDGES=[];
 export {FIG,HUB} from './sky.js';
-const OR={ember:['Emberborn','fire-silhouette',{str:6,agi:6}],soldier:['Soldier','visored-helm',{str:6,vit:6}],scholar:['Scholar','spell-book',{int:12}],thief:['Thief','robber-mask',{agi:12}]};
-const CLN={};for(const c of CL)CLN[c.id]={...c.n,d:(c.n.g||[]).map(said).map(s=>s[0].toUpperCase()+s.slice(1)).join(' '),mx:c.n.g?{['g_'+c.id]:1}:{}};
-for(const q of SKY.nodes){const o={id:q.id,x:q.x,y:q.y,r:q.r,t:q.t,l:[]};if(q.cl)o.cl=q.cl;if(q.f)o.fig=FB[q.f];
+const OR={ember:['Emberborn','fire-silhouette',{str:6,agi:6}],soldier:['Soldier','visored-helm',{str:6,vit:6}],scholar:['Scholar','spell-book',{int:12}],thief:['Thief','robber-mask',{agi:12}],grave:['Gravecaller','raise-skeleton',{int:6,vit:6}],tinker:['Tinker','big-gear',{int:6,str:6}]};
+for(const k in BLESS)for(const B of BLESS[k])if(B.g)B.d=said(B.g);
+const CLN={};for(const c of CL)CLN[c.id]={...c.n,d:said(c.n.g),mx:c.n.g?{['g_'+c.id]:1}:{}};
+for(const q of SKY.nodes){const o={id:q.id,x:q.x,y:q.y,r:q.r,t:q.t,l:[]};if(q.ref)o.ref=q.ref;if(q.org)o.org=q.org;if(q.cl)o.cl=q.cl;if(q.f)o.fig=FB[q.f];
  if(q.t==='s'){o.z=q.z;o.fx=q.fx}else if(q.t==='o'){const [n,icon,fx]=OR[q.id];Object.assign(o,{n:'The '+n+"'s Star",icon,fx,d:''})}
  else if(q.t==='d'){const [,,,n,icon,fx,d]=DARK[q.f];Object.assign(o,{n,icon,fx,d})}
+ else if(q.t==='m')Object.assign(o,{n:'Nameless Star',icon:'help',fx:{},d:'Nobody ever named this one. You may. What it does depends on the name.'});
  else if(q.t==='h')Object.assign(o,{n:'Hollow Star',icon:'star-swirl',fx:{},d:'It went out long ago. Set a fallen star into it and it changes every star in its reach.'});
  else{const D=q.t==='k'?K[q.ref]:CLN[q.ref]||N[q.ref];if(!D)throw Error('no star '+q.ref);D.used=1;const {used,g,...v}=D;Object.assign(o,{fx:{},...v,mx:D.mx||{[(q.t==='k'?'k_':'t_')+q.ref]:1}})}
  NODES.push(o);TREE[o.id]=o;if(o.fig)o.fig.nodes.push(o)}
+/* names on offer at a nameless star: its constellation's, or those of the two nearest, and the common ones */
+export const namesFor=n=>[...(n.fig?[n.fig.id]:[...FIGS].sort((a,b)=>Math.hypot(a.x-n.x,a.y-n.y)-Math.hypot(b.x-n.x,b.y-n.y)).slice(0,2).map(F=>F.id)),''].map(k=>({fig:k?FB[k]:null,l:NAMES[k]}));
+for(const k in NAMES)for(const o of NAMES[k]){o.d=said(o.g);o.t='m'}
+export const nameOf=id=>NAME[S.named?.[id]];
+export const nameAt=q=>Object.keys(S.named||{}).find(k=>S.named[k]===q);
+/* notables that answer each other */
+{const by={};for(const n of NODES)if(n.ref)by[n.ref]=n;for(const p of PAIRS){p.A=by[p.a];p.B=by[p.b];if(!p.A||!p.B)throw Error('no pair '+p.id);p.d=said(p.g);p.A.pr=p.B.pr=p}}
+export {PAIRS};export const paired=p=>lit(p.A.id)&&lit(p.B.id);
 for(const [a,b,k] of SKY.edges){const A=TREE[a],B=TREE[b];A.l.push(b);B.l.push(a);EDGES.push({a:A,b:B,k})}
 /* passive points a hero of this level has earned by levelling */
 export const PTS=2,earnedPts=lv=>(lv-1)*PTS;
@@ -184,7 +230,21 @@ export const ASC={
   ['comm','Old Comrades','team-upgrade','Two war spirits fight beside you. Allies deal 60% more damage, and you deal 8% more for each of them.',null,{minion:60}],
   ['fiss','Ground Breaker','earth-crack','Combo finishers split the earth ahead of you: 200% damage along 9 metres.'],
   ['unb','Unbowed','shield-reflect','Below half Life you take 35% less damage.'],
-  ['cry','Warcry','shouting','When an elite falls or breaks, or four foes surround you, you roar: they are stunned for 1.5 seconds and you deal 40% more for 6. Once every 12 seconds.']])};
+  ['cry','Warcry','shouting','When an elite falls or breaks, or four foes surround you, you roar: they are stunned for 1.5 seconds and you deal 40% more for 6. Once every 12 seconds.']]),
+ shepherd:asc('Shepherd','#b8dcae','shepherds-crook','They follow you home. You never asked them to, and you never count them aloud.',[
+  ['flock','The Flock','haunting','The souls of the slain gather around you, up to six. Each one makes you and your allies deal 5% more damage.'],
+  ['send','Go On, Then','spectre','Every skill sends one of your souls at your target: 240% shadow damage. It finds its way back within 4 seconds.'],
+  ['bread','Shared Bread','bread','Allies deal 50% more damage. Every kill heals you for 1% and each ally for 12% of their Life.',{a_bread:1},{minion:50}],
+  ['count','Evening Count','old-lantern','Every 8 seconds of battle your souls cry out together: 80% shadow damage for each of them to everything within 7 metres, and foes flee for a second.'],
+  ['place','Take My Place','angel-outfit','A deadly blow takes your souls instead of you and leaves you 10% of your Life for each. Once a minute.'],
+  ['none','Nobody Left Behind','lantern-flame','The flock grows to ten, and slain elites and bosses fill it at once. While it is full you take 20% less damage and attack and cast 15% faster.']]),
+ siegewright:asc('Siegewright','#e8a860','toolbox','You build things. Most of them blow up. Some of them on purpose.',[
+  ['gift','Parting Gifts','land-mine','Every dodge leaves a mine where you stood: 280% fire damage within 3 metres as soon as a foe comes near.'],
+  ['plates','Bolted On','metal-plate','Every fourth hit rings off your plates and does nothing.',{a_plates:1},{armorPct:30}],
+  ['chain2','Chain Reaction','mine-explosion','Blows that strike an area have a 25% chance to go off once more: 140% fire damage within 2.5 metres.'],
+  ['spare','Fifth Gear','gears','Every fifth skill deals 80% more damage and is ready again at once.'],
+  ['old','Old Faithful','turret','Every 12 seconds of battle a gun climbs out of your pack and fires for 8 seconds: 90% damage a shot.'],
+  ['siege','The Long Barrage','cannister','Every 14 seconds of battle shells walk over your foes for 3 seconds: ten of them, 190% fire damage within 2.6 metres each.']])};
 const HX=[-90,-30,-150,30,150,90];
 for(const id in ASC){const A=ASC[id];A.id=id;A.nodes=A.nodes.map(([k,n,icon,d,mx,fx],i)=>({id:'a_'+k,t:'a',n,icon,d,fx:fx||{},mx:mx?{...mx,['a_'+k]:1}:{['a_'+k]:1},asc:A,r:29,x:Math.round(Math.cos(HX[i]*Math.PI/180)*150),y:Math.round(Math.sin(HX[i]*Math.PI/180)*150),i,l:[]}));for(const [a,b] of A.links=[[0,1],[0,2],[1,3],[2,4],[3,5],[4,5]]){A.nodes[a].l.push(A.nodes[b].id);A.nodes[b].l.push(A.nodes[a].id)}}
 /* ================= rules ================= */
@@ -192,7 +252,7 @@ export const startId=()=>OR[S.origin]?S.origin:'soldier';
 let ls=null,lt=null,ln=0;export const lit=id=>{if(!ls||lt!==S.tree||ln!==S.tree.length){lt=S.tree;ln=lt.length;ls=new Set(lt)}return ls.has(id)||id===startId()};
 /* fallen stars at work: [{h: hollow star, q: fallen star, in: stars within reach}] */
 let sk=null;export const sockets=()=>sk||(sk=S.tree.filter(id=>TREE[id]?.t==='h'&&S.sock?.[id]).map(id=>({h:TREE[id],q:S.fs.find(q=>q.id===S.sock[id])})).filter(o=>o.q).map(o=>({...o,in:within(o.h,o.q.rad)})));
-export const within=(h,rad)=>NODES.filter(n=>n!==h&&n.t!=='h'&&n.t!=='o'&&Math.hypot(n.x-h.x,n.y-h.y)<=REACH[rad]);
+export const within=(h,rad)=>NODES.filter(n=>n!==h&&n.t!=='h'&&n.t!=='o'&&n.t!=='m'&&Math.hypot(n.x-h.x,n.y-h.y)<=REACH[rad]);
 /* neighbours of a lit star; a Wandering star opens everything in its reach */
 const nb=id=>{if(TREE[id].t!=='h')return TREE[id].l;const o=sockets().find(o=>o.h.id===id&&o.q.m[0]==='free');return o?[...TREE[id].l,...o.in.map(n=>n.id)]:TREE[id].l};
 export const nbOf=nb;
@@ -208,8 +268,12 @@ export const canRefund=id=>S.tree.includes(id)&&holds(id).size===S.tree.length;
 let cache=null;const changed=()=>{cache=sk=tch=ls=null;if(G.P)G.P.recalc();save();emit('tree')};
 /* the look of an ascendancy: undone before another is chosen (tree_mech.js sets both every tick) */
 const plain=()=>{const P=G.P;if(!P)return;P.wel=undefined;if(P.A)P.A.mat.u.uGlow.value.set(0,0,0)};
-export function take(ids){for(const id of ids){if(S.pts<1||!reachable(TREE[id]))break;S.pts--;S.tree.push(id)}changed()}
-export function refund(id,free){const c=free?0:refundCost();if(S.gold<c||!canRefund(id))return false;S.gold-=c;S.tree.splice(S.tree.indexOf(id),1);S.pts++;delete S.sock[id];changed();return true}
+/* name: for a nameless star, which must be the last of the way */
+export function take(ids,name){for(const id of ids){if(S.pts<1||!reachable(TREE[id]))break;if(TREE[id].t==='m'){if(!NAME[name]||nameAt(name))break;S.named[id]=name}S.pts--;S.tree.push(id)}changed()}
+export function refund(id,free){const c=free?0:refundCost();if(S.gold<c||!canRefund(id))return false;S.gold-=c;S.tree.splice(S.tree.indexOf(id),1);S.pts++;delete S.sock[id];delete S.named[id];changed();return true}
+/* another name for a star that has one */
+export const renameCost=()=>refundCost();
+export function rename(id,name,free){if(!lit(id)||!NAME[name]||nameAt(name)||!free&&S.gold<renameCost())return false;if(!free)S.gold-=renameCost();S.named[id]=name;changed();return true}
 /* ---- fallen stars ---- */
 export const inSky=q=>Object.keys(S.sock).find(h=>S.sock[h]===q.id);
 /* could this hollow star be emptied without leaving others hanging in the air? */
@@ -222,7 +286,7 @@ export const blessed=F=>litIn(F)>=BLESS_N&&S.bless[F.id]!==undefined?BLESS[F.id]
 export const blessOpen=F=>litIn(F)>=BLESS_N&&S.bless[F.id]===undefined;
 export const blessCost=()=>refundCost()*3;
 export function bless(F,i){if(litIn(F)<BLESS_N||S.bless[F.id]===i)return false;if(S.bless[F.id]!==undefined){const c=blessCost();if(S.gold<c)return false;S.gold-=c}S.bless[F.id]=i;changed();return true}
-export function refundAll(){const c=refundCost()*S.tree.length;if(S.gold<c||!S.tree.length)return false;S.gold-=c;S.pts+=S.tree.length;S.tree=[];S.sock={};changed();return true}
+export function refundAll(){const c=refundCost()*S.tree.length;if(S.gold<c||!S.tree.length)return false;S.gold-=c;S.pts+=S.tree.length;S.tree=[];S.sock={};S.named={};changed();return true}
 /* ascendancy */
 export const ascOf=()=>S.asc&&S.asc.id?ASC[S.asc.id]:null;
 export const ascPts=()=>ASC_LV.filter(l=>S.lv>=l).length-(S.asc?S.asc.n.length:0);
@@ -236,8 +300,8 @@ export const ascResetCost=()=>refundCost()*4;
 const SCALED={thorns:l=>POW(l)};                          // flat stats that must keep up with the level
 /* what the fallen stars do to single stars: {star id: {k: factor, turn:[stat,value], by:[names]}} */
 let tch=null;export const touched=()=>{if(tch)return tch;tch={};for(const {q,in:l} of sockets()){const [k,st,v]=q.m;if(k!=='amp'&&k!=='turn'&&k!=='black')continue;for(const n of l){const s=n.t==='s';if(!s&&!(k==='black'&&(n.t==='n'||n.t==='d')))continue;const o=tch[n.id]||(tch[n.id]={k:1,by:[]});o.by.push(q.n);if(k==='turn')o.turn=[st,v];else o.k*=k==='amp'?1+v/100:s?3:0}}return tch};
-export const fxOf=n=>{const o={},T=touched()[n.id],f=T?.turn?{[T.turn[0]]:T.turn[1]}:n.fx;for(const k in f){let v=SCALED[k]?f[k]*SCALED[k](S.lv):f[k];if(T)v*=T.k;if(v)o[k]=SCALED[k]||T&&T.k!==1?Math.round(v*10)/10:v}return o};
-export function treeStats(){sk=tch=null;const o={mx:{}},add=n=>{const f=fxOf(n);for(const k in f)o[k]=(o[k]||0)+f[k];for(const m in n.mx||{})o.mx[m]=(o.mx[m]||0)+n.mx[m]};add(TREE[startId()]);for(const id of S.tree)if(TREE[id])add(TREE[id]);const A=ascOf();if(A){o.mx['a_'+A.id]=1;for(const n of A.nodes)if(ascLit(n.id))add(n)}
+export const fxOf=n=>{const o={},T=touched()[n.id],f=T?.turn?{[T.turn[0]]:T.turn[1]}:n.t==='m'&&TREE[n.id]===n?nameOf(n.id)?.fx||{}:n.fx;for(const k in f){let v=SCALED[k]?f[k]*SCALED[k](S.lv):f[k];if(T)v*=T.k;if(v)o[k]=SCALED[k]||T&&T.k!==1?Math.round(v*10)/10:v}return o};
+export function treeStats(){sk=tch=null;const o={mx:{}},add=n=>{const f=fxOf(n);for(const k in f)o[k]=(o[k]||0)+f[k];for(const m in n.mx||{})o.mx[m]=(o.mx[m]||0)+n.mx[m]};add(TREE[startId()]);for(const id of S.tree)if(TREE[id]){add(TREE[id]);const q=TREE[id].t==='m'&&nameOf(id);if(q)o.mx['m_'+q.id]=1}for(const p of PAIRS)if(paired(p)){add({id:'-',fx:p.fx,mx:{['l_'+p.id]:1}})}const A=ascOf();if(A){o.mx['a_'+A.id]=1;for(const n of A.nodes)if(ascLit(n.id))add(n)}
  const plus=(k,v)=>{o[k]=(o[k]||0)+v};for(const {q,in:l} of sockets()){const [k,st,v]=q.m,c=k==='add'?l.filter(n=>n.t==='s'&&lit(n.id)).length:k==='addN'?l.filter(n=>n.t==='n'&&lit(n.id)).length:k==='dark'?l.filter(n=>!lit(n.id)).length:0;if(c)plus(st,v*c);for(const a of q.af)plus(...a)}
  for(const F of FIGS){const B=blessed(F);if(B)add({fx:B.fx,mx:{['c_'+B.id]:1}})}
  return o}
@@ -245,7 +309,9 @@ let key='';addSource(()=>{const k=S.lv+S.origin;if(!cache||key!==k){key=k;cache=
 /* the sky grew: heroes from the time of the small one get all their points back, at the new rate of two a level */
 function bigSky(){const had=S.pts+S.tree.length+(S.flags.tree2?0:Math.floor(S.lv/3)),extra=Math.max(0,had-(S.lv-1)-Math.floor(S.lv/3));S.flags.tree2=S.flags.tree3=1;if(S.lv>1&&S.tree.length)S.flags.newSky=1;S.tree=[];S.sock={};S.bless={};S.pts=earnedPts(S.lv)+extra*2;for(const q of S.fs)if(SHRINK[q.m[0]])q.m[2]=Math.max(.1,Math.round(q.m[2]*SHRINK[q.m[0]]*10)/10)}
 /* loaded saves: drop stars that no longer exist or hang in the air, and give their points back */
-function heal(){cache=sk=tch=ls=null;if(!Array.isArray(S.tree))S.tree=[];S.tree=S.tree.map(id=>id==='r1'?'ember':id);if(!S.flags.tree3)bigSky();for(const k in S.sock)if(!S.tree.includes(k)||!S.fs.some(q=>q.id===S.sock[k]))delete S.sock[k];const n=S.tree.length;S.tree=[...new Set(S.tree.filter(id=>TREE[id]&&id!==startId()))];const ok=holds();S.tree=S.tree.filter(id=>ok.has(id));S.pts+=n-S.tree.length;if(S.asc&&!ASC[S.asc.id])S.asc=null;if(S.asc)S.asc.n=(S.asc.n||[]).filter(i=>ASC[S.asc.id].nodes.some(n=>n.id===i)).slice(0,ASC_LV.length);told=earned()}
+/* the sky was drawn anew, rounder and with four more constellations: every point back in the hand, blessings free to choose again */
+function newSky(){S.flags.tree4=1;S.named={};if(!S.tree.length)return;S.pts+=S.tree.length;S.tree=[];S.sock={};S.bless={};S.flags.newSky=1}
+function heal(){cache=sk=tch=ls=null;if(!Array.isArray(S.tree))S.tree=[];S.named=S.named||{};S.tree=S.tree.map(id=>id==='r1'?'ember':id);if(!S.flags.tree3)bigSky();if(!S.flags.tree4)newSky();for(const k in S.named)if(!S.tree.includes(k)||!NAME[S.named[k]]||nameAt(S.named[k])!==k)delete S.named[k];S.tree=S.tree.filter(id=>TREE[id]?.t!=='m'||S.named[id]||!++S.pts);for(const k in S.sock)if(!S.tree.includes(k)||!S.fs.some(q=>q.id===S.sock[k]))delete S.sock[k];const n=S.tree.length;S.tree=[...new Set(S.tree.filter(id=>TREE[id]&&id!==startId()))];const ok=holds();S.tree=S.tree.filter(id=>ok.has(id));S.pts+=n-S.tree.length;if(S.asc&&!ASC[S.asc.id])S.asc=null;if(S.asc)S.asc.n=(S.asc.n||[]).filter(i=>ASC[S.asc.id].nodes.some(n=>n.id===i)).slice(0,ASC_LV.length);told=earned()}
 /* say it when the ember has something to offer */
 const earned=()=>ASC_LV.filter(l=>S.lv>=l).length;let told=99;
 on('levelup',()=>{const n=earned();if(n>told)emit('toast',n===1?'The ember asks what you want to become':'An ascendant point is yours');told=n});

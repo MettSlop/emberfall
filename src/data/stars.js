@@ -18,11 +18,19 @@ export const DARK={
  ra:[-256,882,'ra4 ra5','Blind Luck','blindfold',{critMul:65,hpPct:-15},'Do not look. It only ruins it.'],
  ha:[1138,1456,'ha7 ha9','Never Still','wingfoot',{moveSpd:14,evade:10,armorPct:-40},'What cannot be caught needs no shell.'],
  se:[200,1290,'se0 se1','Slow Rot','dead-head',{dot:50,poisonP:30,atkSpd:-12},'Why hurry. They are already dying.'],
- bo:[-726,1372,'bo12 bo7','Glass Arrow','broken-arrow',{proj:42,ammo:1,hpPct:-14},'Sharp, clear, and no use at all up close.']};
+ bo:[-726,1372,'bo12 bo7','Glass Arrow','broken-arrow',{proj:42,ammo:1,hpPct:-14},'Sharp, clear, and no use at all up close.'],
+ hd:[0,0,'','Grave Tithe','hasty-grave',{minion:55,raiseHp:40,hpPct:-16},'They get up. You feel a little of it each time.'],
+ wh:[0,0,'','Loose Screw','ancient-screw',{area:32,rigP:40,dr:-10},'It holds. Mostly. Stand further back.'],
+ hg:[0,0,'','Stolen Hours','time-trap',{cdr:32,castSpd:10,mpPct:-20},'Somebody else will be missing them.'],
+ sc:[0,0,'','False Weight','kitchen-scale',{dmg:32,resAll:-20,armorPct:-20},'A thumb on the scale. Yours, for once.']};
 /* ================= blessings ================= */
 export const BLESS_N=12;
-const b=(id,n,icon,d,fx={})=>({id,n,icon,d,fx});
+const b=(id,n,icon,d,fx={})=>({id,n,icon,d,fx}),bg=(id,n,icon,fx,...g)=>({id,n,icon,fx,g});   // bg: effect as rules (rules.js)
 export const BLESS={
+ hd:[bg('company','Never Alone','haunting',{minion:25},['per','ally',{dmg:4,dr:2},6]),bg('harvest','Harvest','scythe',{},['get','kill',{hp:2,mp:4}]),bg('restless','Restless Ground','graveyard',{},['every',5,'burst',{m:2.2,r:5,el:'shadow',st:'weak'}])],
+ wh:[b('works','The Works','clockwork','Room for one more machine, and all of them hit harder.',{rigN:1,rigP:25}),bg('boiler','The Boiler','boiling-bubbles',{area:12},['burst','cast',{m:1.3,r:3.5,el:'fire',st:'burn',gap:2.5}]),bg('plate','Iron Hide','breastplate',{armorPct:25},['on','hurt',4,{dmg:6},5])],
+ hg:[bg('highnoon','High Noon','sun',{},['every',10,'bolt',{n:5,m:2.2}]),bg('slowh','Slow Hours','snail',{},['put','cast','slow',3,6,1],['vs','slow',20]),bg('second2','Second Try','backward-time',{cdr:10},['get','perfect',{cd:3}])],
+ sc:[bg('both','Both Hands','swords-emblem',{attack:15,spell:15},['on','cast',5,{attack:25}],['on','finish',5,{spell:25}]),bg('mirror','The Mirror','mirror-mirror',{armorPct:10},['conv','armorPct','spell',40],['conv','armorPct','attack',40]),bg('trade','A Fair Trade','shaking-hands',{hpPct:8},['get','hurt',{mp:12,cd:.6},.5])],
  to:[b('shell','Shellback','turtle','Every 8 seconds the next hit against you does nothing at all.'),b('slide','Landslide','falling-rocks','Every dodge ends in a quake: 200% damage within 3.5 metres.'),b('growth','Old Growth','oak','Stand still and you regain 2.5% of your Life a second.',{hpPct:18})],
  sw:[b('duel','Duellist','duel','While exactly one foe is within 7 metres you deal 30% more damage.'),b('rhythm','Red Rhythm','drum','Each kill makes your weapon strikes 5% faster for 6 seconds, up to 40%.'),b('second','Second Edge','spinning-sword','Every fourth weapon strike also cuts everything around you for 180% damage.')],
  mw:[b('feast','Fire Feast','burning-meteor','While your class power burns every kill bursts for 160% fire damage within 3 metres.',{formT:25}),b('stomach','Second Stomach','stomach','Devouring a foe also shields you for 30% of your Life.'),b('bite','Bite Back','sharp-lips','Whoever strikes you is bitten back for 110% damage and Bleeds. Devour heals you completely.')],

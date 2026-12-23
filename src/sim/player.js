@@ -1,6 +1,6 @@
 // The Devourer: movement, combos, skills, dodge, Devour and the class power (data/powers.js).
 // Hunger fills the power. form = seconds it still burns, formT = all of them (for the ring), beast = the Emberborn in Ember Form: claws, four skills of its own that burn time.
-import {POWER,powerOf} from '../data/powers.js';
+import {POWER,powerOf,PAGE_POW} from '../data/powers.js';
 import {addWings} from '../gfx/wings.js';
 import {Actor} from './actor.js';
 import {G} from './game.js';
@@ -78,7 +78,7 @@ export class Player extends Actor{
  cost(sk){return Math.min(Math.floor(this.s.maxMp*.9),Math.round((sk.mp||0)*mpScale(S.lv)*Math.max(0,1+(this.s.mpCost||0)/100)*(this.page>0?0:1)*(1+.04*((S.skills[sk.id]?.lv||1)-1))))}
  canCast(id){const sk=SK[id];return !!sk&&(sk.src!=='form'||this.beast)&&!(this.cds[id]>0)&&this.mp>=this.cost(sk)}
  cast(id){const sk=SK[id];if(!sk)return false;if(this.cds[id]>0){return false}const c=this.cost(sk);if(this.mp<c){if(!this.noMp||G.time-this.noMp>1){this.noMp=G.time;fx.num(this.x,2.6,this.z,'No mana',{c:0x7fb0ff,size:15});sfx('deny')}return false}
-  this.mp-=c;if(sk.burn)this.form=Math.max(.02,this.form-sk.burn/100*this.full);this.cds[id]=(sk.cd||.4)*this.s.cd;this.cdm=this.cdm||{};this.cdm[id]=this.cds[id];const x=castCtx(this,sk);if(this.page>0){this.page--;x.pow=1.6;if(this.buffs.w_book)this.buffs.w_book.n=this.page;fx.ring({x:this.x,z:this.z,r:2,c:0x8fb4ff,t:.35})}if(sk.evoCd)this.cds[id]*=sk.evoCd(x);this.tgt=x.tgt||this.tgt;if(!sk.noFace)this.ang=turn(this.ang,x.ang,sk.move?6:4);
+  this.mp-=c;if(sk.burn)this.form=Math.max(.02,this.form-sk.burn/100*this.full);this.cds[id]=(sk.cd||.4)*this.s.cd;this.cdm=this.cdm||{};this.cdm[id]=this.cds[id];const x=castCtx(this,sk);if(this.page>0){this.page--;x.page=1;x.pow=PAGE_POW();if(this.buffs.w_book)this.buffs.w_book.n=this.page;fx.ring({x:this.x,z:this.z,r:2,c:0x8fb4ff,t:.35})}if(sk.evoCd)this.cds[id]*=sk.evoCd(x);this.tgt=x.tgt||this.tgt;if(!sk.noFace)this.ang=turn(this.ang,x.ang,sk.move?6:4);
   const T=(sk.castT??.42)/this.s.cspd,h=T*(sk.hitF??.5);const a=sk.anim||'Magic_Shoot';const mv=sk.move&&(input.mx||input.mz);if(sk.castT!==0)this.A.shot(mv?a+'@up':a,{speed:this.A.dur(a)*.95/T,fade:.05,out:.16});
   if(sk.start)sk.start(x);if(sk.castT===0){sk.cast(x);hook('cast',sk,x)}else this.act={k:'cast',t:0,T,hit:h,sk,x,mv:sk.move??.15,done:0};if(!sk.quietCast)sfx(sk.snd||'cast_'+(sk.el||'phys'),this);emit('cast',id);this.combo=0;return true}
  dodge(){if(this.dodges<=0||this.stun>0)return;this.dodges--;this.rush=null;this.fly=0;const a=input.mx||input.mz?Math.atan2(input.mx,input.mz):this.ang;this.ang=a;this.A.stopShot(.05);this.A.shot('Dodge_Forward',{dur:.42,fade:.04,out:.1});this.act={k:'dodge',t:0,T:.4,ang:a,done:1};this.iframe=Math.max(this.iframe,.36);S.st.dodge++;fx.burst({x:this.x,y:.2,z:this.z,n:7,tex:TEX.smoke,c:[0x9a8a88,0x302830],s:[.4,1],life:[.3,.55],spd:[.5,2],up:[.2,.8],add:0,a:.45});if(this.trailRb)this.trailRb.end();this.trailRb=fx.ribbon({c:0xff7a2a,w:.2,n:12,k:.8});sfx('dodge',this);hook('dodge',this)}
