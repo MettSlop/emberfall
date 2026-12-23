@@ -8,6 +8,7 @@ import {incOf} from '../sim/stats.js';
 import {PATHS,pathSkills,learnCost,learnBar,canLearn,buySkill} from '../data/skills.js';
 import {PSK,PMAX,pslotN,pcost,rankPassive,slotPassive,passiveHint} from '../data/passives.js';
 import {SOULS,soulOf} from '../data/souls.js';
+import {POWER,powerOf} from '../data/powers.js';
 import {fmt,emit} from '../core/util.js';
 import {sfx} from '../core/audio.js';
 const TAGN={spell:'Spell',attack:'Attack',melee:'Melee',proj:'Projectile',area:'Area',chain:'Chain',trap:'Trap'},ELN={fire:'Fire',frost:'Frost',shadow:'Shadow',storm:'Storm',poison:'Poison',phys:'Physical'};
@@ -24,7 +25,7 @@ SCREENS.skills={n:'Skills',icon:'spell-book',order:2,tab:true,badge:()=>Object.v
  open(b){tab=tab||S.path||'flame';const top=h('div.load'),tabs=h('div.paths'),list=h('div.plist');const T=[...Object.keys(PATHS),'passive'];
   const foot=()=>{list.scrollTop=tab==='passive'?0:9999};                    // a path starts at its roots
   const redraw=()=>{drawTop();drawTabs();drawList();refreshGold()};
-  const drawTop=()=>top.replaceChildren(
+  const drawTop=()=>top.replaceChildren(h('button.cpw',{tap:powerSheet},h('span.disc.e-fire',icon(powerOf().icon)),h('span',h('b',powerOf().n),h('small',powerOf().s)),icon('plain-arrow','go')),
     h('div.lrow',S.slots.map((id,i)=>{const sk=SK[id];return h('button.lsl',{'aria-label':'Skill slot '+(i+1),tap:()=>pickSkill(i)},sk?disc(sk):h('span.disc.none',icon('plain-circle')),h('span',sk?sk.n:'Empty'))})),
     h('div.prow',Array.from({length:4},(_,i)=>{const id=S.pslots[i],p=PSK[id],lock=i>=pslotN();return h('button.psl'+(p?'':'.none')+(lock?'.sklock':''),{'aria-label':'Passive slot '+(i+1),tap:()=>lock?emit('toast','The fourth passive slot opens at level 25'):p?passiveSheet(p):pickPassive(i)},lock?h('b','25'):icon(p?p.icon:'plain-circle'))}),
      h('div.pts',h('b.'+(S.spts?'has':'no'),S.spts),h('span',S.spts===1?'skill point':'skill points'))));
@@ -41,10 +42,11 @@ SCREENS.skills={n:'Skills',icon:'spell-book',order:2,tab:true,badge:()=>Object.v
   const drawPassives=()=>{const all=Object.values(PSK),kn=all.filter(p=>S.psk[p.id]),un=all.filter(p=>!S.psk[p.id]).map(p=>[p,passiveHint(p)]).sort((a,b)=>b[1].k-a[1].k);const so=SOULS.map((q,i)=>[i,soulOf(i)]);
    const row=(p,x)=>h('button.skr.skpr'+(S.psk[p.id]?'':'.sklock'),{tap:()=>passiveSheet(p)},h('span.psl.big'+(S.pslots.includes(p.id)?'.in':''),icon(p.icon)),h('span.tx',h('b',p.n),x));
    list.className='plist e-soul';list.replaceChildren(h('div.ph',h('h2','Passives'),h('p','Rules you carry. Most are taken from the foes you devour.')),...kn.map(p=>row(p,[h('span.s',p.d(S.psk[p.id])),h('span.rk',pips(S.psk[p.id],PMAX),h('em',S.pslots.includes(p.id)?'Carried':'Rank '+S.psk[p.id]))])),
-    so.some(q=>q[1])?h('h3.sec','Souls'):'',...so.filter(q=>q[1]).map(([i,q])=>h('button.skr.skpr',{tap:()=>sheet(h('div.sh',h('span.psl.big.in',icon(q.icon)),h('div',h('h2',q.n),h('p.ty',q.kind==='d'?'Soul devoured. Changes Ember Form.':'Soul released. Always with you.'))),h('p.dsc',q.d),h('p.lore',q.lore))},h('span.psl.big.in',icon(q.icon)),h('span.tx',h('b',q.n),h('span.s',q.d)))),
+    so.some(q=>q[1])?h('h3.sec','Souls'):'',...so.filter(q=>q[1]).map(([i,q])=>h('button.skr.skpr',{tap:()=>sheet(h('div.sh',h('span.psl.big.in',icon(q.icon)),h('div',h('h2',q.n),h('p.ty',q.kind==='d'?'Soul devoured. Changes your class power.':'Soul released. Always with you.'))),h('p.dsc',q.d),h('p.lore',q.lore))},h('span.psl.big.in',icon(q.icon)),h('span.tx',h('b',q.n),h('span.s',q.d)))),
     un.length?h('h3.sec','Still out there'):'',...un.map(([p,x])=>row(p,[h('span.how',x.t),x.of>1?h('span.gauge',{style:{'--k':x.k}},h('i'),h('em',x.n+' / '+x.of)):''])),
     h('button.unspend',{tap:resetAll},'Take back all skill points'))};
   /* ---- sheets ---- */
+  const powerSheet=()=>{const p=powerOf(),c=sheet(h('div.skd.e-fire',h('div.sh',h('span.disc.xl.e-fire',icon(p.icon)),h('div',h('h2',p.n),h('p.ty','Class power. Hunger pays for it'))),h('p.dsc',p.d),(p.claws||[]).length?h('h3.sec','Its four skills'):'',...(p.claws||[]).map(id=>{const k=SK[id],r=(k.rows||[]);return h('div.skr.clw',disc(k),h('span.tx',h('b',k.n),h('span.s',skillText(id)),h('em',(k.burn?`Burns ${k.burn} Hunger, `:'')+`${k.cd} s, `+r.map(([n,m])=>(r.length>1?n.toLowerCase()+' ':'')+fmt(skillDmg(k,m,skLv(id)))).join(', ')+' damage')))}),h('p.dimp','Kills and Devouring fill your Hunger, elites and bosses the most.')),h('div.row',btn('Close',()=>c(),'ghost')),{cls:'tall.skh'})};
   const pickSkill=i=>{const l=Object.values(SK).filter(k=>S.skills[k.id]);if(!l.length)return emit('toast','No skills learned yet');const c=sheet(h('h2','Slot '+(i+1)),h('div.pick',l.map(k=>h('button.lsl',{tap:()=>{put(k.id,i);c()}},disc(k,S.slots[i]===k.id?'in':''),h('span',k.n)))),h('div.row',S.slots[i]?btn('Leave empty',()=>{S.slots[i]=null;changed();c()},'ghost'):'',S.slots[i]?btn('Details',()=>{c();skillSheet(SK[S.slots[i]])}):btn('Close',()=>c(),'ghost')),{cls:'tall'})};
   const put=(id,i)=>{const j=S.slots.indexOf(id);if(j>=0)S.slots[j]=S.slots[i];S.slots[i]=id;sfx('equip');changed()};
   const changed=()=>{emit('skills');save();redraw()};

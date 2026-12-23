@@ -186,12 +186,12 @@ function life(L){const P0={x:CX,y:2.1,z:CZ};let k=.78+Math.min(1,S.cleared*.06);
   sm-=dt;if(sm<=0){sm=.42;for(const s of L.smoke)if(Math.abs(s.x-P.x)<16)fx.burst({x:s.x,y:s.y,z:s.z,n:1,tex:[TEX.smoke,TEX.smoke2],c:s.k===2?[0x8a5a48,0x1c1a28]:[0x6a708c,0x1c2038],s:[.7,3.2],life:[2.8,4.4],spd:[.15,.5],up:[1,1.7],add:0,a:s.k===2?.4:.3,drag:.06,dir:1.2,arc:1,spin:.3});if(chance(.5))fx.burst({x:P.x+R(-9,9),y:R(1,5),z:P.z+R(-14,5),n:1,tex:TEX.glow,c:[0xffa050,0xff4a10],s:[.09,.02],life:[2.5,4],spd:[.2,.6],up:[-.35,.2],k:2,drag:0})}
   // the yard: weapons free, and a tally
   const inY=dist(P,{x:42.6,z:39.2})<5;if(inY!==L.inY){L.inY=inY;G.safe=!inY}if(!inY){yard.dmg=0;yard.T=0}else if(yard.dmg>0){yard.T+=dt;yard.t+=dt;if(yard.t>3.5){yard.dmg=0;yard.T=0}else fx.label(43.2,3.6,39.6,fmt(yard.dmg/Math.max(1,yard.T))+' a second',17,0xffd27a)}
-  G.level.showMap=0;if(!P.form&&stage.c.zt===1)stage.c.zt=1.22}}
+  G.level.showMap=0;if(!P.beast&&stage.c.zt===1)stage.c.zt=1.22}}
 /* ---------- go ---------- */
 const SUB=['The last lit town','The road north is open','Two crowns down','Lanterns in the square','The bell rings again','Bread, and singing','They leave the doors unlocked'];
 export async function enterTown(o={}){emit('loading',1,'Cinderhold');await loadPacks([...new Set([...BASE_PACKS,'k_town','k_dung','ch_town','cr_wolf',...Object.keys(S.comps||{}).flatMap(id=>CAST[id]?.pack||[])])]);
  G.area={kind:'town',town:1,n:'Cinderhold',sub:SUB[Math.min(6,S.cleared)],lv:S.lv,enc:[],r:-1,a:-1};G.mod={};G.safe=true;for(const s of SPOT)s.by=null;
- const L=loadLevel(build,MOOD,{step:'stone',packs:[]});S.area=null;S.town=1;placePlayer(L.start.x,L.start.z);G.P.ang=Math.PI;G.P.place();if(!G.P.form){G.P.hp=G.P.maxHp;G.P.mp=G.P.s.maxMp}
+ const L=loadLevel(build,MOOD,{step:'stone',packs:[]});S.area=null;S.town=1;placePlayer(L.start.x,L.start.z);G.P.ang=Math.PI;G.P.place();if(G.P.form>0)G.P.endForm();{G.P.hp=G.P.maxHp;G.P.mp=G.P.s.maxMp}
  L.anvil={x:19.25,z:29.75};people(L);things(L);G.area.tick=life(L);const d=L.dispose.bind(L);L.dispose=()=>{for(const f of crowd)f.A&&f.A.dispose();crowd=[];for(const k in FOLK)delete FOLK[k];d()};
  stage.c.pitch=.66;stage.c.zt=stage.c.zoom=1.22;document.body.classList.add('intown');barkT=G.time;music('town');for(const f of TOWNHOOK)f(L);finishArea();save()}
 on('area',A=>{if(A.kind!=='town'){document.body.classList.remove('intown');if(stage.c.pitch!==.93){stage.c.pitch=.93;stage.c.zt=stage.c.zoom=1}}});

@@ -29,7 +29,7 @@ const N={
  messy:{n:'Messy Eater',icon:'crowned-explosion',d:'Devouring a foe bursts it: 300% fire damage within 5 metres, and everything there Burns.'},
  dread:{n:'Dread Feast',icon:'terror',d:'Those who watch you Devour flee in terror for 2.5 seconds and stay Weakened for 5.'},
  left:{n:'Second Helping',icon:'meat-hook',d:'Devouring a foe makes all your skills ready again.'},
- fuse:{n:'Long Fuse',icon:'unlit-bomb',d:'Each kill in Ember Form adds 1 second to it, up to half again its full length.'},
+ fuse:{n:'Long Fuse',icon:'unlit-bomb',d:'Each kill while your class power burns makes it last 1 second longer, up to half its length in all.'},
  glut:{n:'Gluttony',icon:'gluttony',d:'Feast lasts 20 seconds, and each stack also grants 3% attack speed and 2% movement speed.'},
  // The Crown
  coin:{n:'Loose Change',icon:'coinflip',d:'Every pile of gold you pick up flings a coin at the nearest foe for 70% damage.'},
@@ -92,14 +92,14 @@ const N={
  ground:{n:'Held Ground',icon:'surrounded-shield',d:'With three or more foes within 5 metres you deal 20% more damage and take 20% less.'},
  quick:{n:'Quick Venom',icon:'snake-bite',d:'Whoever misses you is bitten: perfect dodges and evades leave 4 stacks of Poison.'},
  barb:{n:'Barbed',icon:'barbed-arrow',d:'Critical hits with projectiles stay in the wound: a double Bleed.'},
- heart:{n:'Cinderheart',icon:'fire-gem',d:'Every 4 Hunger you hold adds 1% damage. In Ember Form it counts as full.'}};
+ heart:{n:'Cinderheart',icon:'fire-gem',d:'Every 4 Hunger you hold adds 1% damage. While your class power burns it counts as full.'}};
 /* ================= keystones ================= */
 const K={
  titan:{n:'The Heavy Hand',icon:'gauntlet',d:'You cannot land critical hits. Every hit deals 35% more damage and staggers twice as hard.'},
  thicket:{n:'Living Thicket',icon:'heavy-thorny-triskelion',fx:{thorns:6},d:'Your Thorns deal triple damage and strike everything within 3 metres when you are hit. Your own hits deal 40% less.'},
  mount:{n:'The Mountain',icon:'mountains',d:'You no longer dodge. The dodge button braces you instead: for 1.2 seconds you take 80% less damage and stun whoever strikes you.'},
  ravenous:{n:'Ravenous',icon:'carnivore-mouth',d:'Foes Falter at 35% Life, elites at 20%. Regeneration, leech and potions no longer heal you. Devour does.'},
- ever:{n:'Everburning',icon:'burning-eye',d:'You are always in Ember Form, but it deals half its damage and protects you half as well. It eats 1.5% of your Life a second, and nothing Falters before you.'},
+ ever:{n:'Everburning',icon:'burning-eye',fx:{formT:-40},d:'Your Hunger fills by itself, 4 a second, in battle and out of it. Kills and Devouring no longer feed it, and your class power lasts 40% shorter.'},
  merc:{n:'Paid in Full',icon:'crown-coin',d:'Half of every hit you take is paid in gold. If you cannot pay, it hurts 40% more.'},
  lone:{n:'Lone Wolf',icon:'direwolf',d:'While nobody fights beside you, you deal 35% more damage and take 15% less. With company, you deal 20% less.'},
  light:{n:'Lord of Lanterns',icon:'asian-lantern',d:'Four more wisps circle you, and all wisps attack twice as fast. Your own hits deal 30% less.'},
@@ -163,20 +163,20 @@ fig('se','The Serpent','#93c862','snake',[0,1650],{},[
 fig('bo','The Bow','#dba08e','high-shot',[-X,1240],{},[
  [478,24,{proj:12}],[348,158,{atkSpd:5}],[232,92,'twin'],[122,70,{proj:12}],[26,26,'!splin'],[54,196,{agi:10}],[70,346,'needle'],[412,276,{proj:12}],[438,382,'rico'],[482,482,{moveSpd:4}],[322,454,{fulldmg:14}],[182,442,'volley'],[236,282,'far'],[132,394,{attack:12}],[38,472,'!still']],
  '0-1 1-2 2-3 3-4 4-5 5-6 6-13 1-7 7-8 8-9 9-10 10-11 11-13 1-12 12-13 13-14');
-/* ================= the hub: three origins on a ring around the Ember Heart ================= */
+/* ================= the hub: four origins on a ring around the Ember Heart ================= */
 export const HUB=345;
 const at=(deg,r=HUB)=>[Math.cos(deg*Math.PI/180)*r,Math.sin(deg*Math.PI/180)*r];
-const O={soldier:[188,'Soldier','visored-helm',{str:6,vit:6}],scholar:[-8,'Scholar','spell-book',{int:12}],thief:[90,'Thief','robber-mask',{agi:12}]};
+const O={ember:[270,'Emberborn','fire-silhouette',{str:6,agi:6}],soldier:[188,'Soldier','visored-helm',{str:6,vit:6}],scholar:[-8,'Scholar','spell-book',{int:12}],thief:[90,'Thief','robber-mask',{agi:12}]};
 for(const k in O){const [a,n,icon,fx]=O[k],[x,y]=at(a);node({id:k,x:Math.round(x),y:Math.round(y),t:'o',n:"The "+n+"'s Star",icon,fx,d:''})}
 const ring=(id,a,v)=>{const [x,y]=at(a);star(id,x,y,v)};
-ring('r0',229,{hpPct:6});ring('r1',270,{dmg:9});ring('r2',311,{mpPct:10});ring('r3',155,{attack:12});ring('r4',122,{hpPct:6});ring('r5',58,{cdr:7});ring('r6',25,{spell:12});
-for(const e of'soldier-r0 r0-r1 r1-r2 r2-scholar soldier-r3 r3-r4 r4-thief thief-r5 r5-r6 r6-scholar'.split(' '))link(...e.split('-'),'r');
+ring('r0',229,{hpPct:6});ring('r2',311,{mpPct:10});ring('r3',155,{attack:12});ring('r4',122,{hpPct:6});ring('r5',58,{cdr:7});ring('r6',25,{spell:12});
+for(const e of'soldier-r0 r0-ember ember-r2 r2-scholar soldier-r3 r3-r4 r4-thief thief-r5 r5-r6 r6-scholar'.split(' '))link(...e.split('-'),'r');
 /* two ways to use a button, close to every origin: hold it, or wait for it */
 for(const [id,a,k,v] of[['q0',229,'r0','!patient'],['q1',311,'r2','!flurry']]){const [x,y]=at(a,500);star(id,x,y,v);link(k,id,'r')}
 /* roads between constellations: road(from,to,[stars],bow) spreads the stars evenly, bent sideways by `bow` */
 let rn=0;const road=(a,b,l,bow=0)=>{const A=TREE[a],B=TREE[b],i=rn++,dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy);let p=a;l.forEach((v,j)=>{const k=(j+1)/(l.length+1),o=Math.sin(k*Math.PI)*bow,id='x'+i+'abcd'[j];star(id,A.x+dx*k-dy/L*o,A.y+dy*k+dx/L*o,v);link(p,id,'r');p=id});link(p,b,'r')};
 road('soldier','to0',[{vit:10},{armorPct:12}],-26);road('soldier','sw0',[{str:10}],14);road('scholar','py0',[{int:10},{fire:14}],22);road('scholar','st0',[{int:10},{frost:14}],-34);road('thief','ra0',[{agi:10}],10);
-road('r1','mw0',[{hunger:15},{hpPct:7}],16);road('sw4','bo0',[{agi:10},{attack:12}],-24);road('to5','sw6',['ground'],30);road('to10','wo11',[{hpPct:7},{minion:18},{armorPct:12}],-44);
+road('ember','mw0',[{hunger:15},{hpPct:7}],16);road('sw4','bo0',[{agi:10},{attack:12}],-24);road('to5','sw6',['ground'],30);road('to10','wo11',[{hpPct:7},{minion:18},{armorPct:12}],-44);
 road('wo1','cr1',[{all:4},{gold:20}],-24);road('wo0','mw13',[{minion:18},'meal'],-34);road('cr0','mw10',[{potP:20},'toast'],20);road('cr2','th8',[{castSpd:6},{mf:12}],-24);road('th2','mw7',[{storm:14},{formT:15}],-28);
 road('th0','py4',[{castSpd:6},{int:10}],30);road('mw5','py2',['heart',{fire:14}],-30);road('mw2','to0',[{hunger:15},{hpPct:7}],22);road('py12','st11',['alch'],-30);road('st6','ha2',[{evade:4}],16);
 road('st0','ra1',['weave',{crit:4}],24);road('ra7','se0',[{dot:14}],14);road('bo9','se12',['barb'],-16);road('ha13','se1',[{agi:10},{poison:14}],26);road('r4','bo0',[{proj:12},{agi:10},{atkSpd:5}],36);road('ra11','ha0',[{critMul:16},{evade:4}],20);
@@ -191,8 +191,8 @@ export const ASC={
   ['orbit','Crown of Cinders','fire-spell-cast','Three embers circle you and sear everything within 3 metres: 140% fire damage a second.'],
   ['smoke','Rolling Smoke','dust-cloud','Burning foes deal 25% less damage to you.'],
   ['wild','Wildfire','wildfires','Every second, Burning foes set fire to everyone within 3.5 metres of them.'],
-  ['phoen','Phoenix','fire-tail','Death instead throws you into Ember Form at half Life. Once every 90 seconds.'],
-  ['noon','Noonfall','sun-radiations','In Ember Form a star falls on a foe every second: 350% fire damage within 3 metres.']]),
+  ['phoen','Phoenix','fire-tail','Death instead leaves you at half Life with your class power burning. Once every 90 seconds.'],
+  ['noon','Noonfall','sun-radiations','While your class power burns a star falls on a foe every second: 350% fire damage within 3 metres.']]),
  winterborn:asc('Winterborn','#7fd2ff','snowflake-2','Your blood went cold a while ago. It suits you.',[
   ['cold','Cold Blood','ice-spear','Every hit you land chills.'],
   ['spike','Glacial Spikes','ice-iris','Freezing a foe drives spikes out of the ground: 180% frost damage and chill within 3 metres.'],
@@ -286,7 +286,7 @@ export function treeStats(){sk=tch=null;const o={mx:{}},add=n=>{const f=fxOf(n);
  return o}
 let key='';addSource(()=>{const k=S.lv+S.origin;if(!cache||key!==k){key=k;cache=treeStats()}return cache});
 /* loaded saves: drop stars that no longer exist or hang in the air, and give their points back */
-function heal(){cache=sk=tch=null;if(!Array.isArray(S.tree))S.tree=[];if(!S.flags.tree2){S.flags.tree2=1;S.pts+=Math.floor(S.lv/3)}for(const k in S.sock)if(!S.tree.includes(k)||!S.fs.some(q=>q.id===S.sock[k]))delete S.sock[k];const n=S.tree.length;S.tree=[...new Set(S.tree.filter(id=>TREE[id]&&id!==startId()))];const ok=holds();S.tree=S.tree.filter(id=>ok.has(id));S.pts+=n-S.tree.length;if(S.asc&&!ASC[S.asc.id])S.asc=null;if(S.asc)S.asc.n=(S.asc.n||[]).filter(i=>ASC[S.asc.id].nodes.some(n=>n.id===i)).slice(0,ASC_LV.length);told=earned()}
+function heal(){cache=sk=tch=null;if(!Array.isArray(S.tree))S.tree=[];S.tree=S.tree.map(id=>id==='r1'?'ember':id);if(!S.flags.tree2){S.flags.tree2=1;S.pts+=Math.floor(S.lv/3)}for(const k in S.sock)if(!S.tree.includes(k)||!S.fs.some(q=>q.id===S.sock[k]))delete S.sock[k];const n=S.tree.length;S.tree=[...new Set(S.tree.filter(id=>TREE[id]&&id!==startId()))];const ok=holds();S.tree=S.tree.filter(id=>ok.has(id));S.pts+=n-S.tree.length;if(S.asc&&!ASC[S.asc.id])S.asc=null;if(S.asc)S.asc.n=(S.asc.n||[]).filter(i=>ASC[S.asc.id].nodes.some(n=>n.id===i)).slice(0,ASC_LV.length);told=earned()}
 /* say it when the ember has something to offer */
 const earned=()=>ASC_LV.filter(l=>S.lv>=l).length;let told=99;
 on('levelup',()=>{const n=earned();if(n>told)emit('toast',n===1?'The ember asks what you want to become':'An ascendant point is yours');told=n});

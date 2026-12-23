@@ -37,7 +37,7 @@ function dot(a,d,el,src,id){if(a===G.P){G.P.takeDmg(d,{el,dot:1});return}d*=(1-(
 const soften=(b,d)=>{const M=b.maxHp;b.bst=Math.max(0,(b.bst||0)-(G.time-(b.bstT??G.time))*M*.05);b.bstT=G.time;const room=Math.max(0,M*.12-b.bst);if(d>room)d=room+(d-room)*.2;b.bst+=d;return d};
 export function hit(tgt,o){if(!tgt||!tgt.alive||tgt.invul)return 0;const P=G.P,s=P.s,tags=o.tags||['attack','melee'],h={el:'phys',m:1,more:1,inc:0,kb:2,stag:1,...o,tgt,tags,src:o.src||P};
  if(!h.proc)hook('pre',h);const el=h.el;let base=h.base??(tags.includes('spell')?s.spellB:s.weapon*1.0);let d=base*h.m*R(.92,1.08)*(1+(incOf(s,el,tags)+h.inc)/100);
- if(h.ally)d=s.spellB*1.15*h.m*(1+((s.minion||0)+(s.dmg||0)*.5+h.inc)/100);d*=s.moreD*h.more*(P.form?1.45*(1+(s.formD||0)/100):1);if(h.flat)d=h.m?d+h.flat:h.flat;
+ if(h.ally)d=s.spellB*1.15*h.m*(1+((s.minion||0)+(s.dmg||0)*.5+h.inc)/100);d*=s.moreD*h.more*(P.form>0?(P.beast?tgt.boss||tgt.elite?1.6:1.15:1)*(1+(s.formD||0)/100):1);if(h.flat)d=h.m?d+h.flat:h.flat;
  const big=tgt.boss||tgt.elite;if(big)d*=1+(s.boss||0)/100;if(tgt.hp<tgt.maxHp*.5)d*=1+(s.lowdmg||0)/100;if(tgt.hp>tgt.maxHp*.8)d*=1+(s.fulldmg||0)/100;
  let crit=h.crit;if(P.buffs.riposte&&!h.ally&&!h.proc){crit=true;P.unbuff('riposte')}if(crit===undefined)crit=!h.ally&&Math.random()<s.critC+(h.critC||0);if(crit)d*=s.critM+(h.critM||0);
  // reactions
@@ -50,7 +50,7 @@ export function hit(tgt,o){if(!tgt||!tgt.alive||tgt.invul)return 0;const P=G.P,s
  if(has(tgt,'vuln'))d*=1.2;if(tgt.broken>0)d*=1.5;if(has(tgt,'doom'))tgt.st.doom.k+=d;if(tgt.guardA!==undefined&&Math.abs(angDiff(tgt.ang,angTo(tgt,h.src)))<tgt.guardA&&!tgt.stun&&!tgt.broken&&!h.dotlike){d*=.25;h.stag*=1.6;fx.burst({x:tgt.x+Math.sin(tgt.ang)*.7,y:1.2,z:tgt.z+Math.cos(tgt.ang)*.7,n:6,tex:TEX.spark2,c:[0xffffff,0xffc070],s:[.4,.1],life:[.1,.25],spd:[2,5],up:[1,3]});sfx('clang',tgt);if(S.opt.num&&!(G.time-tgt.gT<.6)){tgt.gT=G.time;fx.num(tgt.x,2.4,tgt.z,'Guard',{c:0xb0c0d0,size:15})}}
  d*=1-(tgt.res?.[el]||0)*(1-Math.min(.9,(s.pen||0)/100));d*=1-(tgt.dr||0);if(tgt.boss)d=soften(tgt,d);d=Math.max(1,d);h.dealt=d;h.crit=crit;
  // land it
- const ang=h.ang??angTo(h.src,tgt);tgt.hp-=d;tgt.hitBy=h;if(h.basic&&!h.proc&&!h.ally&&!P.form&&!P.wc.ranged&&!(G.time<P.mpHT)){P.mpHT=G.time+.12;P.mp=Math.min(s.maxMp,P.mp+s.maxMp*.02*h.m)}const kb=h.kb*(tgt.boss?0:tgt.elite?.35:1);if(kb)tgt.push(ang,kb*3.2);tgt.flash(crit?0xfff0c0:null);
+ const ang=h.ang??angTo(h.src,tgt);tgt.hp-=d;tgt.hitBy=h;if(P.beast&&(tgt.boss||tgt.elite)&&!h.proc&&!h.ally)P.bigT=G.time;if(h.basic&&!h.proc&&!h.ally&&!P.beast&&!P.wc.ranged&&!(G.time<P.mpHT)){P.mpHT=G.time+.12;P.mp=Math.min(s.maxMp,P.mp+s.maxMp*.02*h.m)}const kb=h.kb*(tgt.boss?0:tgt.elite?.35:1);if(kb)tgt.push(ang,kb*3.2);tgt.flash(crit?0xfff0c0:null);
  if(S.opt.num){const c=crit?0xffd24a:el==='phys'?0xf4ece0:EL[el][0];fx.num(tgt.x,tgt.height+.1,tgt.z,fmt(d),{c,crit,size:h.proc||h.ally?14:18});if(word)fx.num(tgt.x,tgt.height+.9,tgt.z,word,{c:wc,size:20,t:1})}
  if(!h.quiet)fx.impact(tgt.x-Math.sin(ang)*tgt.r*.6,tgt.height*.5,tgt.z-Math.cos(ang)*tgt.r*.6,el,crit?1.35:.9,ang);
  if(!h.ally&&!h.proc){G.hitstop(crit?.055:.028);if(crit){stage.c.shake<.25&&fx.shake(.16);S.st.crit++}sfx(h.snd||(tags.includes('melee')?'hit':'hit_'+h.el),tgt,crit?1.1:1)}

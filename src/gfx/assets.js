@@ -1,29 +1,32 @@
 // Loads model packs (assets/m/*.json: base64 of a gzipped binary, see tools/pack3d.mjs) and builds animated actors out of character parts.
 import {T,actorMat} from './mat.js';
+import {surfOf,surfReady} from './surface.js';
 const MESH=new Map(),RIG={},GEO=new Map(),PACKS=new Map();
 export const progress={n:0,d:0};
 async function gunzip(b){const a=new Uint8Array(b);if(a[0]!==0x1f||a[1]!==0x8b)return b;return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
 const b64=s=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s).buffer;const t=atob(s),a=new Uint8Array(t.length);for(let i=0;i<a.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-export function loadPack(name){if(PACKS.has(name))return PACKS.get(name);progress.n++;
- const p=(async()=>{for(let tr=0;;tr++)try{const r=await fetch(new URL('../../assets/m/'+name+'.json',import.meta.url));if(!r.ok)throw Error(name+' '+r.status);const b=await gunzip(b64(await r.json()));parse(name,b);progress.d++;return}catch(e){if(tr>2){PACKS.delete(name);throw e}await new Promise(f=>setTimeout(f,400*(tr+1)))}})();
+/* our own models (tools/blender/world.py) travel with the stock pack they replace and win over it */
+const WITH={k_forest:['wd','wd2','wd3'],k_weap:['wp']},OWN=/^(wd|wp|fo)/;
+export function loadPack(name){if(PACKS.has(name))return PACKS.get(name);progress.n++;const more=(WITH[name]||[]).map(loadPack);
+ const p=(async()=>{for(let tr=0;;tr++)try{const r=await fetch(new URL('../../assets/m/'+name+'.json',import.meta.url));if(!r.ok)throw Error(name+' '+r.status);const b=await gunzip(b64(await r.json()));parse(name,b);progress.d++;await Promise.all(more);if(more.length)await surfReady;return}catch(e){if(tr>2){PACKS.delete(name);throw e}await new Promise(f=>setTimeout(f,400*(tr+1)))}})();
  PACKS.set(name,p);return p}
 export const loadPacks=l=>Promise.all(l.map(loadPack));
 function parse(pk,buf){const dv=new DataView(buf),hl=dv.getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),o=4+hl;
- for(const n in h.m){const e=h.m[n],q=new Uint16Array(buf,o+e.p,e.v*3),p=new Float32Array(e.v*3),[x,y,z,a,b,c]=e.b;for(let i=0;i<e.v;i++){p[i*3]=x+q[i*3]*a/65535;p[i*3+1]=y+q[i*3+1]*b/65535;p[i*3+2]=z+q[i*3+2]*c/65535}
-  MESH.set(n,{v:e.v,p,n:new Int8Array(buf,o+e.n,e.v*3),c:new Uint8Array(buf,o+e.c,e.v*4),x:e.v>65535?new Uint32Array(buf,o+e.x,e.i):new Uint16Array(buf,o+e.x,e.i),j:e.j!==undefined?new Uint8Array(buf,o+e.j,e.v*4):null,w:e.w!==undefined?new Uint8Array(buf,o+e.w,e.v*4):null,pk})}
+ for(const n in h.m){if(!OWN.test(pk)&&OWN.test(MESH.get(n)?.pk))continue;const e=h.m[n],q=new Uint16Array(buf,o+e.p,e.v*3),p=new Float32Array(e.v*3),[x,y,z,a,b,c]=e.b;for(let i=0;i<e.v;i++){p[i*3]=x+q[i*3]*a/65535;p[i*3+1]=y+q[i*3+1]*b/65535;p[i*3+2]=z+q[i*3+2]*c/65535}
+  MESH.set(n,{v:e.v,p,n:new Int8Array(buf,o+e.n,e.v*3),c:new Uint8Array(buf,o+e.c,e.v*4),x:e.v>65535?new Uint32Array(buf,o+e.x,e.i):new Uint16Array(buf,o+e.x,e.i),j:e.j!==undefined?new Uint8Array(buf,o+e.j,e.v*4):null,w:e.w!==undefined?new Uint8Array(buf,o+e.w,e.v*4):null,s:e.s!==undefined?new Uint8Array(buf,o+e.s,e.v*4):null,a:e.a!==undefined?new Uint8Array(buf,o+e.a,e.v):null,pk})}
  if(h.bones)RIG[pk]={bones:h.bones,pre:h.pre,raw:h.clips,buf,o,clips:{}}}
 /* register a mesh made in code (world/shapes.js): {v,p:Float32 xyz,n:Int8 xyz,c:Uint8 rgb+glow,x:index} */
 export const addMesh=(n,m)=>MESH.set(n,m);
 export const hasMesh=n=>MESH.has(n), meshNames=re=>[...MESH.keys()].filter(n=>re.test(n));
 /* static geometry; paint(r,g,b,x,y,z)->[r,g,b,(glow)]|null recolours at build time and is cached under key */
-export function geo(name,key='',paint=null){const k=name+'|'+key;if(GEO.has(k))return GEO.get(k);const m=MESH.get(name);if(!m)throw Error('no mesh '+name);return cache(k,build([m],[null],paint))}
+export function geo(name,key='',paint=null){const k=name+'|'+key;if(GEO.has(k))return GEO.get(k);const m=MESH.get(name);if(!m)throw Error('no mesh '+name);return cache(k,build([m],[null],paint,false,[name]))}
 const cache=(k,g)=>{GEO.set(k,g);return g};
-function build(ms,xf,paint,skin){let v=0,ix=0;for(const m of ms){v+=m.v;ix+=m.x.length}
- const p=new Float32Array(v*3),n=new Int8Array(v*4),c=new Uint8Array(v*4),x=v>65535?new Uint32Array(ix):new Uint16Array(ix),j=skin?new Uint8Array(v*4):null,w=skin?new Uint8Array(v*4):null;let a=0,b=0;
- ms.forEach((m,mi)=>{p.set(m.p,a*3);const sk=xf&&xf[mi]&&xf[mi].k;if(sk)for(let i=0;i<m.v;i++){const q=(a+i)*3;p[q]*=sk;p[q+1]=1.5+(p[q+1]-1.5)*sk;p[q+2]*=sk}for(let i=0;i<m.v;i++){n[(a+i)*4]=m.n[i*3];n[(a+i)*4+1]=m.n[i*3+1];n[(a+i)*4+2]=m.n[i*3+2]}c.set(m.c,a*4);const f=(xf&&xf[mi]&&xf[mi].fn)||paint;
+function build(ms,xf,paint,skin,names){let v=0,ix=0;for(const m of ms){v+=m.v;ix+=m.x.length}
+ const p=new Float32Array(v*3),n=new Int8Array(v*4),c=new Uint8Array(v*4),x=v>65535?new Uint32Array(ix):new Uint16Array(ix),j=skin?new Uint8Array(v*4):null,w=skin?new Uint8Array(v*4):null,sf=new Uint8Array(v*4);let a=0,b=0;
+ ms.forEach((m,mi)=>{p.set(m.p,a*3);sf.set(surfOf(names[mi],m),a*4);const sk=xf&&xf[mi]&&xf[mi].k;if(sk)for(let i=0;i<m.v;i++){const q=(a+i)*3;p[q]*=sk;p[q+1]=1.5+(p[q+1]-1.5)*sk;p[q+2]*=sk}for(let i=0;i<m.v;i++){n[(a+i)*4]=m.n[i*3];n[(a+i)*4+1]=m.n[i*3+1];n[(a+i)*4+2]=m.n[i*3+2]}c.set(m.c,a*4);const f=(xf&&xf[mi]&&xf[mi].fn)||paint;
   if(f)for(let i=0;i<m.v;i++){const q=(a+i)*4,r=f(c[q],c[q+1],c[q+2],m.p[i*3],m.p[i*3+1],m.p[i*3+2]);if(r){c[q]=r[0];c[q+1]=r[1];c[q+2]=r[2];if(r[3]!==undefined)c[q+3]=r[3]}}
   if(skin){j.set(m.j,a*4);w.set(m.w,a*4)}for(let i=0;i<m.x.length;i++)x[b+i]=m.x[i]+a;a+=m.v;b+=m.x.length});
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,4,true));g.setAttribute('color',new T.BufferAttribute(c,4,true));g.setIndex(new T.BufferAttribute(x,1));
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,4,true));g.setAttribute('color',new T.BufferAttribute(c,4,true));g.setAttribute('sf',new T.BufferAttribute(sf,4));g.setIndex(new T.BufferAttribute(x,1));
  if(skin){g.setAttribute('skinIndex',new T.BufferAttribute(j,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4,true))}
  g.computeBoundingSphere();return g}
 /* ---- rigs ---- */
@@ -42,13 +45,16 @@ export function actorSpecPacks(s){return s}
 export function makeActor(spec){const rigN=spec.rig||'rig_m',R0=RIG[rigN];if(!R0)throw Error('rig not loaded '+rigN);
  let parts=[];for(const p of [].concat(spec.parts)){if(MESH.has(p))parts.push(p);else{const l=meshNames(new RegExp('^'+p+'/'));if(!l.length)console.warn('no parts',p);parts.push(...l)}}if(spec.skip)parts=parts.filter(p=>!spec.skip.test(p));
  const ea=spec.each,pk=(spec.paint?.key||'')+(ea?parts.map(p=>ea[p]?(ea[p].key||'')+(ea[p].k||''):'').join('~'):''),key='act|'+rigN+'|'+parts.join()+'|'+pk;let g=GEO.get(key);
- if(!g){g=cache(key,build(parts.map(p=>MESH.get(p)),ea?parts.map(p=>ea[p]):null,spec.paint?.fn,true))}
+ if(!g){g=cache(key,build(parts.map(p=>MESH.get(p)),ea?parts.map(p=>ea[p]):null,spec.paint?.fn,true,parts))}
  const root=new T.Group(),bones={},list=R0.bones.map(b=>{const o=new T.Bone();o.name=san(b.n);o.position.fromArray(b.t);o.quaternion.fromArray(b.r);o.scale.fromArray(b.s);bones[b.n]=o;return o});
  const arm=new T.Group();if(R0.pre){arm.matrixAutoUpdate=false;arm.matrix.fromArray(R0.pre)}R0.bones.forEach((b,i)=>(b.p<0?arm:list[b.p]).add(list[i]));
  // some creature packs look sideways or float: yaw turns the body, lift raises it (metres before scale)
  if(spec.yaw||spec.lift)arm.matrix.premultiply(new T.Matrix4().makeRotationY(spec.yaw||0).setPosition(0,spec.lift||0,0));
- const mat=actorMat({rim:spec.rim,ghost:spec.ghost});const mesh=new T.SkinnedMesh(g,mat);mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
+ const mat=actorMat({rim:spec.rim,ghost:spec.ghost});const mesh=new T.SkinnedMesh(g,mat);mesh.castShadow=true;mesh.receiveShadow=true;
  root.add(arm,mesh);mesh.bind(new T.Skeleton(list,R0.bones.map(b=>new T.Matrix4().fromArray(b.ib))),new T.Matrix4());
+ {let b=R0.sk;if(b===undefined){root.updateMatrixWorld(true);const i=Math.min(3,list.length-1);R0.bm=new T.Matrix4().multiplyMatrices(list[i].matrixWorld,mesh.skeleton.boneInverses[i]);b=R0.sk=Math.cbrt(Math.abs(R0.bm.determinant()))}mat.u.uSK.value=b;
+  // figures outside the picture are not drawn (nor their shadows): a roomy ball around the rest pose
+  const q=g.boundingSphere;mesh.boundingSphere=new T.Sphere(q.center.clone().applyMatrix4(R0.bm),q.radius*b*1.7)}
  if(spec.scale)root.scale.setScalar(spec.scale);if(spec.tint)mat.u.uTint.value.set(...spec.tint);if(spec.molten)mat.u.uMolt.value.set(...spec.molten);
  const mixer=new T.AnimationMixer(root),A={root,mesh,mat,bones,mixer,rig:rigN,spec,cur:null,held:{}};
  const act=n=>{const c=clipOf(rigN,n);return c?mixer.clipAction(c):null};

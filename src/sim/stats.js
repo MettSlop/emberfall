@@ -9,7 +9,7 @@ export const xpNeed=l=>Math.round(60*Math.pow(l,1.55)+Math.pow(1.11,l)*18);
 export const mpScale=l=>1+.034*(l-1);
 export const SRC=[];                                             // functions ()=>statObject|null, registered by items, tree, skills, souls, bonds
 export const addSource=f=>{SRC.push(f)};
-export const ORIGIN={soldier:{str:4,int:0,agi:1,vit:4},scholar:{str:0,int:6,agi:1,vit:2},thief:{str:1,int:1,agi:6,vit:1}};
+export const ORIGIN={soldier:{str:4,int:0,agi:1,vit:4},scholar:{str:0,int:6,agi:1,vit:2},thief:{str:1,int:1,agi:6,vit:1},ember:{str:3,int:0,agi:3,vit:3}};
 export const STAT={ammo:['more shots before you reload'], // key:[label, suffix, decimals]  used by tooltips and the character sheet
  hp:['Life'],mp:['Mana'],hpPct:['Life','%'],mpPct:['Mana','%'],armor:['Armour'],armorPct:['Armour','%'],hpRegen:['Life per second','',1],mpRegen:['Mana per second','',1],regenPct:['of Life regenerated per second','%',1],
  str:['Strength'],int:['Intellect'],agi:['Agility'],vit:['Vitality'],all:['all attributes'],
@@ -18,7 +18,7 @@ export const STAT={ammo:['more shots before you reload'], // key:[label, suffix,
  crit:['Critical chance','%',1],critMul:['Critical damage','%'],atkSpd:['Attack speed','%'],castSpd:['Cast speed','%'],moveSpd:['Movement speed','%'],cdr:['Cooldown recovery','%'],aoe:['Area size','%'],projN:['extra Projectiles'],pierce:['Pierce'],
  leech:['of damage leeched as Life','%',1],onKillHp:['Life per kill'],onKillMp:['Mana per kill'],thorns:['Thorns'],evade:['Evade chance','%'],block:['Block chance','%'],dr:['less damage taken','%'],resAll:['all resistances','%'],resFire:['Fire resistance','%'],resFrost:['Frost resistance','%'],resStorm:['Storm resistance','%'],resShadow:['Shadow resistance','%'],resPoison:['Poison resistance','%'],
  burnP:['Burn damage','%'],poisonP:['Poison strength','%'],bleedP:['Bleed damage','%'],freezeP:['Freeze build-up','%'],shockP:['Shock effect','%'],stagger:['Stagger','%'],
- dodgeN:['Dodge charge'],hunger:['Hunger gained','%'],formT:['Ember Form duration','%'],formD:['Damage in Ember Form','%'],devHeal:['Life from Devour','%'],falter:['chance for dying foes to Falter','%'],
+ dodgeN:['Dodge charge'],hunger:['Hunger gained','%'],formT:['Class power duration','%'],formD:['Damage while your class power burns','%'],devHeal:['Life from Devour','%'],falter:['chance for dying foes to Falter','%'],
  gold:['Gold found','%'],mf:['Item rarity','%'],xpPct:['Experience','%'],potP:['Potion strength','%'],mpCost:['Mana cost','%']};
 export function calcStats(P){const s={mx:{}},more={};
  const add=o=>{if(!o)return;for(const k in o){if(k==='mx'){for(const m in o.mx)s.mx[m]=(s.mx[m]||0)+o.mx[m]}else if(k.startsWith('more_')){const q=k.slice(5);more[q]=(more[q]||1)*(1+o[k]/100)}else if(typeof o[k]==='number')s[k]=(s[k]||0)+o[k]}};

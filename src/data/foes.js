@@ -144,7 +144,7 @@ mine({
    {id:'rite',max:10,cd:8,cond:f=>!f.lit,steps:[{a:'Magic_Spellcasting_Long',wind:1.7,hitF:.8,rec:.7,fn(f){const p=G.P;for(let i=0;i<3;i++)G.later(i*.42,()=>{if(!f.alive)return;const q=lead(p,i?.45:.1);strike(f,{x:q.x,z:q.z,r:1.9,t:.85,dmg:1.25,el:'fire',st:{burn:1},fx(o){fx.beam({ax:o.x+2,ay:12,az:o.z-3,bx:o.x,by:.2,bz:o.z,c:0xff8a2a,w:.5,t:.2});fx.boom(o.x,o.z,1.9,'fire',{sh:.25});sfx('boom',o)}})})}}]},
    {id:'martyr',a:'Magic_Raise',wind:.7,rec:0,cd:99,w:9,max:12,hpBelow:.45,cond:f=>!f.lit,fn(f){f.lit=3.2;f.A.hold('r',null);sfx('fuse',f);fx.num(f.x,2.7,f.z,'!',{c:0xff6a1a,size:26})}}]},
  // a wall with a sword. Get behind it, wait for its swing, or break it
- shieldman:{n:'Oathless Guard',model:{parts:'knight',skip:/cape/i,hold:{r:'sword_C',l:'shield_D'},tint:[.5,.48,.58,.5]},pack:'ch_hero',h:2.2,hp:1.5,dmg:1.05,spd:2.7,turn:2.6,guard:1.15,anim:{walk:'Walking_A'},
+ shieldman:{n:'Oathless Guard',model:{parts:'knight',skip:/cape/i,hold:{r:'sword_C',l:'shield_C'},tint:[.5,.48,.58,.5]},pack:'ch_hero',h:2.2,hp:1.5,dmg:1.05,spd:2.7,turn:2.6,guard:1.15,anim:{walk:'Walking_A'},
   init(f){f.stagMax=7.5;f.stag=0},tick(f,dt){const c=f.cur;f.guardA=c&&c.at.id!=='bash'?undefined:1.15;f.stag=Math.max(0,f.stag-dt*.35);if(!c&&f.awake&&!f.A.one&&dist(f,G.P)<6)f.A.shot('Blocking',{fade:.15,dur:.9})},
   move(f,dt,t,d,see){if(see&&d<5.5&&d>1.5)return{a:angTo(f,t),k:.72}},
   atk:[{id:'chop',a:'1H_Chop',shape:'cone',r:2.5,arc:1.4,wind:.65,rec:.85,turn:2.4,max:1.5,cd:2.4},{id:'bash',a:'Dualwield_Stab',charge:5.5,wind:.75,rec:.9,turn:2.6,min:2.2,max:7,cd:7,dmg:1.15,tele:1,st:{stun:[1,.45]}}]},

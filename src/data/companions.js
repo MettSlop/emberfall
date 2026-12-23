@@ -92,7 +92,7 @@ const bag={};
 export function bark(ev,p=0,i){const m=theMate();if(!m||!m.alive&&ev!=='down')return;const l=BARK[m.id]?.[ev];if(!l)return;if(i!==undefined)return l[i]&&speak(m,l[i],p);const k=m.id+ev;if(!bag[k]||!bag[k].length)bag[k]=shuffle([...l]);if(speak(m,bag[k][bag[k].length-1],p))bag[k].pop()}
 /* reactions */
 let fT=0,idleT=30,kN=0;
-on('devour',f=>{if(chance(f.elite?.7:.22))bark('devour')});on('form',v=>{if(v&&chance(.75))bark('form',1)});on('low',()=>{if(chance(.8))bark('low',1)});on('bossIntro',()=>{const m=theMate();if(m)G.later(3.4,()=>bark('boss',1))});on('bossDead',()=>G.later(2,()=>bark('win',1)));
+on('devour',f=>{if(chance(f.elite?.7:.22))bark('devour')});on('form',v=>{if(v&&G.P?.beast&&chance(.75))bark('form',1)});on('low',()=>{if(chance(.8))bark('low',1)});on('bossIntro',()=>{const m=theMate();if(m)G.later(3.4,()=>bark('boss',1))});on('bossDead',()=>G.later(2,()=>bark('win',1)));
 on('ambush',()=>{if(chance(.5))bark('fight')});on('chest',()=>{if(chance(.3))bark('chest')});on('allyDown',a=>{if(a.hero)bark('down',1)});on('allyUp',a=>{if(a.hero&&chance(.6))bark('up')});on('allyHelped',a=>{if(a.hero){bondAdd(a.id,.12);G.later(.8,()=>bark('helped',1))}});
 on('kill',f=>{idleT=22;if(f.elite?chance(.6):++kN>9&&chance(.25)){kN=0;bark('kill')}});
 on('area',A=>{idleT=26;fT=0;if(A&&A.kind==='area')G.later(3.6,()=>{if(A===G.area&&!S.seen['ba'+S.comp+A.r]){S.seen['ba'+S.comp+A.r]=1;bark('area',0,A.r)}})});

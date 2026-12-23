@@ -8,7 +8,7 @@ export const TMAX=10;
 export const canPay=c=>S.gold>=(c.gold||0)&&Object.keys(c.mat||{}).every(k=>(S.mat[k]||0)>=c.mat[k]);
 export const pay=c=>{if(!canPay(c))return false;S.gold-=c.gold||0;for(const k in c.mat||{})S.mat[k]-=c.mat[k];return true};
 const worn=it=>S.gear[it.slot]===it;
-const done=(it,look)=>{if(worn(it)&&G.P){G.P.recalc();if(look&&!(G.P.form>0))G.P.dress()}save();emit('gear')};
+const done=(it,look)=>{if(worn(it)&&G.P){G.P.recalc();if(look&&!G.P.beast)G.P.dress()}save();emit('gear')};
 export const temperCost=it=>{const n=it.up||0,g=Math.round((12+it.lv*5)*(1+n*.7)*[.6,.8,1,1.3,1.7][it.rar]);return{gold:g,mat:n<3?{ash:2+n}:n<6?{ash:4,iron:n-2}:n<9?{iron:4,bloodglass:n-5}:{bloodglass:4,starsteel:2}}};
 export function temper(it){if((it.up||0)>=TMAX||!pay(temperCost(it)))return false;it.up=(it.up||0)+1;done(it,it.up===5||it.up===10);return true}
 export const canReforge=it=>!it.uq&&it.af.length>0;

@@ -32,6 +32,7 @@ export const BASE={
  dagger1:W('Twin Knives','dagger',1,two('dagger_A'),.96,{critMul:18}),
  dagger2:W('Sai','dagger',11,two('dagger_B',{scale:1.05}),1.02,{critMul:24}),
  dagger3:W('Adder Fangs','dagger',23,two('dagger_C',{scale:1.05}),1.06,{critMul:30},{el:'poison'}),
+ talon0:W('Burnt Claws','talon',1,two('fistweapon_B',{scale:1.1,paint:dye('bcl',{metal:[150,104,84],warm:[96,48,36]})}),.94,{atkSpd:4}),
  talon1:W('Raking Claws','talon',4,two('fistweapon_B',{scale:1.25}),.96,{atkSpd:6}),
  talon2:W('Ironmaw','talon',19,{r:{m:'fistweapon_C_right',scale:1.3},l:{m:'fistweapon_C_left',scale:1.3}},1.04,{atkSpd:8,stagger:20}),
  axe1:W('Woodsplitter','axe',1,{r:{m:'axe_A',scale:1.3}},1,{bleedP:20}),
@@ -170,7 +171,7 @@ export const AFX={
  x_sated:m('i_sated',18,'ahn','Sated','Devouring wraps you in a shield worth {v}% of your Life'),
  x_devcd:m('i_devcd',50,'nho','Ravenous','Devouring takes {v}% off every running cooldown'),
  x_soul:m('i_soul',70,'nho','Soulbound','Devouring a foe frees its spirit to fight beside you for 12 s'),
- x_sun:m('i_sun',80,'nh','Sunlit','In Ember Form your attacks throw waves of fire for {v}% damage'),
+ x_sun:m('i_sun',80,'nh','Sunlit','While your class power burns your attacks throw waves of fire for {v}% damage'),
 };
 /* ===================== legendaries =====================
  id:{n, base, el, vis, s:{stat:[at lv1, per level]}, mx, d:'power', lore, src:'boss id' (only that boss drops it), w} */
@@ -187,7 +188,7 @@ export const UNIQ={
  mirror:{n:'Black Mirror',base:'amulet3',src:'morwen',vis:'a:black:void',s:{hp:[10,4],cdr:[8,.1]},mx:{u_mirror:1},d:'Every 8 s your reflection steps in front of a blow, and the attacker takes it back five times over.',lore:'You look tired, it says. Let me.'},
  toll:{n:"Titan's Toll",base:'hammer4',src:'orum',vis:{r:{m:'hammer_D',scale:1.6,paint:dye('tol',{metal:[110,170,190],warm:[112,118,132],glow:(me,l)=>me?170:l>1.2?40:undefined})}},s:{atkSpd:[-25,0],aoe:[30,.4],stagger:[60,.5]},mx:{u_toll:1},d:'You swing 25% slower. Every slam strikes again half a second later, twice as wide.',lore:'One stroke for each age of the world. There is one left.'},
  runeheart:{n:'Runeheart',base:'armour14',src:'orum',vis:{set:'paladin',paint:dye('run',{metal:[112,122,140],warm:[104,112,130],glow:(me,l,x,y,z)=>l>1.25?150:undefined})},s:{armor:[16,3.2],hp:[16,5]},mx:{u_rune:1},d:'Once blows have cost you half your Life, the runes erupt for 900% damage and shield you for a quarter of it.',lore:'It beat in his chest for nine thousand years. Yours will do for now.'},
- sunswallower:{n:'Sunswallower',base:'sword4',src:'ashfather',el:'fire',vis:{r:{m:'sword_F',scale:1.12}},s:{fire:[24,.7],formT:[20,.2]},mx:{u_sun:1},d:'Each kill keeps Ember Form burning 2 s longer. Attacks in Ember Form call down fire for 120% damage.',lore:'He tried to eat the last sunset. It lodged in his throat.'},
+ sunswallower:{n:'Sunswallower',base:'sword4',src:'ashfather',el:'fire',vis:{r:{m:'sword_F',scale:1.12}},s:{fire:[24,.7],formT:[20,.2]},mx:{u_sun:1},d:'Each kill keeps your class power burning 1 s longer, up to half its length in all. While it burns your attacks call down fire for 120% damage.',lore:'He tried to eat the last sunset. It lodged in his throat.'},
  daylight:{n:'Last Daylight',base:'ring2',src:'ashfather',vis:'r:gold:sun',s:{hunger:[20,.2],formD:[15,.2]},mx:{u_daylight:1},d:'While your Hunger is full and unspent, you deal 40% more damage and burn everything within 5 m.',lore:'Do not blow it out.'},
  /* ---- weapons ---- */
  vow:{n:'The Thirteenth Vow',base:'sword2',vis:{r:{m:'sword_E',scale:.84,paint:dye('vow',{metal:[235,225,195],warm:[90,30,34],glow:tip(80,.6)})}},s:{atkSpd:[10,.1],phys:[18,.5]},mx:{u_vow:1},d:'Every 13th hit deals 13 times the damage.',lore:'Twelve were broken.'},

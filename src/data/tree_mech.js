@@ -76,7 +76,7 @@ mech({
  t_messy:{devour(f){const x=f.x,z=f.z;G.later(.06,()=>{fx.boom(x,z,5,'fire',{sh:.5});blast(x,z,5,3,'fire',{st:{burn:1},kb:4,skip:f})})}},
  t_dread:{devour(f){for(const g of G.near(f.x,f.z,9,f)){addStatus(g,'fear',2.5,0,G.P);addStatus(g,'weak',5,0,G.P)}fx.ring({x:f.x,z:f.z,r:8,c:0x9a60ff,t:.6})}},
  t_left:{devour(){const P=G.P;for(const id in P.cds)P.cds[id]=0;word(P,'Ready',0x9ad8ff)}},
- t_fuse:{kill(){const P=G.P;if(P.form>0)P.form=Math.min(P.form+1,P.formT*1.5)}},
+ t_fuse:{kill(){G.P.lengthen(1)}},
  t_glut:{devour(){const P=G.P,b=P.buffs.feast;if(!b)return;b.t=b.T=20;b.s={dmg:6,atkSpd:3,moveSpd:2};P.dirty=1}},
  /* The Crown */
  t_coin:{},t_alch:{}, // both live in the events above
@@ -149,8 +149,8 @@ mech({
  k_thicket:{final(s){s.thorns=(s.thorns||0)*3},pre(h){if(own(h))h.more*=.6},hurt(o){const P=G.P;if(!ready('thick',.25))return;spikes(P.x,P.z,3,[0x9ab868,0x2a3818]);area(P,{x:P.x,z:P.z,r:3,m:0,flat:(P.s.thorns||0)*(1+(P.s.dmg||0)/200),el:'phys',tags:['thorns'],proc:1,kb:1,skip:o.src})}},
  k_mount:{dodge(P){if(P.trailRb){P.trailRb.end();P.trailRb=null}P.iframe=0;P.act={k:'brace',t:0,T:.45,done:0};P.A.stopShot(0);P.A.shot(P.A.has('Blocking')?'Blocking':P.A.has('Block')?'Block':'Hit_A',{dur:.7,fade:.05});mem().brace=G.time+1.2;fx.ring({x:P.x,z:P.z,r:2,c:0xc8b8a0,t:.35});fx.burst({x:P.x,y:.2,z:P.z,n:10,tex:TEX.dirt,c:[0x9a8a78,0x403830],s:[.5,.9],life:[.4,.7],spd:[1,4],up:[1,3],grav:9,add:0})},
   hurt(o){if(!(mem().brace>G.time))return;o.dmg*=.2;sfx('clang',G.P);const f=o.src;if(f?.alive&&f.push&&dist(f,G.P)<6){f.boss||(f.stun=Math.max(f.stun,f.elite?.7:1.6));f.push(angTo(G.P,f),f.boss?0:6);if(f.stagMax&&!f.broken){f.stag=(f.stag||0)+5;if(f.stag>=f.stagMax)f.breakGuard()}}}},
- k_ravenous:{final(s){s.regen=0;s.leech=0;s.potP=-100},hit(h){const t=h.tgt;if(!t.alive||t.boss||t.faltered||t.faltering||t.d?.noFalter||G.P.form>0||t.hp<=0||t.hp>t.maxHp*(t.elite?.2:.35))return;t.faltered=1;t.cancel();t.falter();sfx('falter',t)}},
- k_ever:{tick(dt){const P=G.P;loop('k_ever',()=>{if(P.form>0)stage.form=Math.min(stage.form,.3)});if(!P.alive||G.scripted||G.safe)return;if(P.form>0){P.form=Math.max(P.form,P.formT);if(mx('k_mind'))P.mp=Math.max(0,P.mp-P.s.maxMp*.015*dt);else P.hp=Math.max(1,P.hp-P.maxHp*.015*dt)}else if(!P.act||P.act.k==='atk'){P.hunger=100;P.ascend()}},pre(h){if(!h.ally&&G.P.form>0)h.more*=.5},hurt(o){if(G.P.form>0)o.dmg*=.825/.65}},
+ k_ravenous:{final(s){s.regen=0;s.leech=0;s.potP=-100},hit(h){const t=h.tgt;if(!t.alive||t.boss||t.faltered||t.faltering||t.d?.noFalter||G.P.beast||t.hp<=0||t.hp>t.maxHp*(t.elite?.2:.35))return;t.faltered=1;t.cancel();t.falter();sfx('falter',t)}},
+ k_ever:{tick(dt){const P=G.P;if(P.alive&&!G.scripted&&!G.safe)P.feed(4*dt,1)}},
  k_merc:{take(h,n,P){if(h.dot)return;const c=Math.ceil(h.dmg*.5/pool()*100*(1+S.lv*.3));if(S.gold>=c){S.gold-=c;h.dmg*=.5;fx.burst({x:P.x,y:1.2,z:P.z,n:7,tex:TEX.star,c:[0xffe08a,0xc88a20],s:[.4,.1],life:[.4,.8],spd:[2,5],up:[2,5],grav:12});sfx('coin',P,.6)}else h.dmg*=1.4}},
  k_lone:{pre(h){if(!h.ally)h.more*=alone()?1.35:.8},hurt(o){if(alone())o.dmg*=.85}},
  k_light:{tick:wispTick,pre(h){if(own(h))h.more*=.7}},
@@ -171,7 +171,7 @@ mech({
  k_still:{tick(dt){const P=G.P,m=mem();m.still=Math.hypot(P.vx,P.vz)<1?(m.still||0)+dt:0;if(m.still>=.5&&chance(.6))fx.burst({x:P.x,y:.1,z:P.z,n:1,tex:TEX.dirt,c:[0xb0a090,0x504840],s:[.3,.12],life:[.7,1.2],spd:[0,.2],up:[.6,1.3],rad:1.1,add:0,a:.7})},pre(h){if(own(h))h.more*=(mem().still||0)>=.5?1.45:.75},hurt(o){if((mem().still||0)>=.5)o.dmg*=.8}}});
 const alone=()=>!wisps()&&!G.allies.some(a=>a.alive);
 /* ===== ascendancies. a_<ascendancy> is the look everyone who chose it gets ===== */
-const aura=(tint,p)=>({tick(){const P=G.P;if(!P.A)return;if(!(P.form>0))P.A.mat.u.uGlow.value.setRGB(...tint);p(P)}});
+const aura=(tint,p)=>({tick(){const P=G.P;if(!P.A)return;if(!P.beast)P.A.mat.u.uGlow.value.setRGB(...tint);p(P)}});
 mech({
  a_pyrelord:aura([.075,.022,.004],P=>{fx.burst({x:P.x,y:.15,z:P.z,n:1,tex:TEX.flame,c:[0xffb040,0xff3a00],s:[.55,.06],life:[.4,.7],spd:[.1,.4],up:[.8,1.8],rad:.6,k:1.3});if(chance(.5))fx.burst({x:P.x,y:1.4,z:P.z,n:1,tex:TEX.glow,c:[0xffd080,0xff4a00],s:[.13,.02],life:[.9,1.5],spd:[.2,.6],up:[.8,1.8],rad:.6,k:2.4})}),
  a_winterborn:aura([.01,.034,.06],P=>{fx.burst({x:P.x,y:1.1,z:P.z,n:1,tex:TEX.flake,c:[0xffffff,0x8fd8ff],s:[.26,.08],life:[.8,1.4],spd:[.1,.5],up:[-.5,.2],rad:.8,dy:.8,spin:2});if(chance(.4))fx.burst({x:P.x,y:.15,z:P.z,n:1,tex:TEX.smoke,c:[0xbfe4f4,0x304050],s:[.6,1.2],life:[.7,1.1],spd:[.1,.4],up:[.05,.2],rad:.7,add:0,a:.22})}),
@@ -180,11 +180,11 @@ mech({
  a_plaguebringer:aura([.02,.045,.006],P=>{fx.burst({x:P.x,y:.4,z:P.z,n:1,tex:TEX.smoke,c:[0x84c848,0x18280a],s:[.5,1.2],life:[.7,1.2],spd:[.1,.4],up:[.2,.6],rad:.6,add:0,a:.32});if(chance(.35))fx.burst({x:P.x,y:1.4,z:P.z,n:1,tex:TEX.circle,c:[0xc8ff80,0x4a8a20],s:[.12,.18],life:[.6,1],spd:[.1,.4],up:[.3,.9],rad:.5})}),
  a_warlord:aura([.045,.03,.012],P=>{if(chance(.7))fx.burst({x:P.x,y:.1,z:P.z,n:1,tex:TEX.glow,c:[0xffd890,0xb06a20],s:[.16,.03],life:[.7,1.2],spd:[.1,.4],up:[.6,1.5],rad:.8,k:2});if(chance(.25))fx.burst({x:P.x,y:.1,z:P.z,n:1,tex:TEX.dirt,c:[0xa08868,0x403020],s:[.3,.1],life:[.6,1],spd:[.1,.3],up:[.5,1.1],rad:.9,add:0,a:.7})}),
  /* Pyrelord */
- a_pyre:{tick(){G.P.wel='fire'},swing(q){q.h.el=G.P.form?q.h.el:'fire';addSt(q,'burn',1)}},
+ a_pyre:{tick(){G.P.wel='fire'},swing(q){q.h.el=G.P.beast?q.h.el:'fire';addSt(q,'burn',1)}},
  a_orbit:{tick(){loop('a_orbit',(dt,P)=>{const r=2.3;for(let i=0;i<3;i++){const a=G.time*3.1+i/3*TAU,x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r,y=H(P.x,P.z)+1;fx.im(x,y,z,1.35,TEX.glow,0xff6a1a,.9,1.5);fx.im(x,y,z,.8,TEX.fire,0xffd27a,1,1.7,G.time*6);if(Math.random()<dt*26)fx.burst({x,y:y-H(x,z),z,n:1,tex:TEX.flame,c:[0xffb040,0xff2a00],s:[.5,.05],life:[.2,.45],spd:[0,.3],up:[.2,.8]})}});if(ready('orbit',.5)){const P=G.P;if(G.near(P.x,P.z,3).length)blast(P.x,P.z,3,.7,'fire',{kb:.4,quiet:1})}}},
  a_smoke:{hurt(o){if(o.src?.st&&has(o.src,'burn'))o.dmg*=.75}},
  a_wild:{tick(){if(!ready('wild',1))return;const P=G.P;for(const f of [...G.foes])if(f.alive&&has(f,'burn')&&dist(f,P)<18)for(const g of G.near(f.x,f.z,3.5,f))if(!has(g,'burn')){addStatus(g,'burn',4,f.st.burn.pow,P);fx.beam({ax:f.x,az:f.z,bx:g.x,bz:g.z,ay:.8,by:.8,c:0xff7a2a,w:.12,t:.25})}}},
- a_phoen:{death(o){const m=mem();if(o.save||m.phx>G.time)return;m.phx=G.time+90;o.save=.5;G.later(.05,()=>{const P=G.P;fx.boom(P.x,P.z,6,'fire',{sh:1});blast(P.x,P.z,6,4,'fire',{st:{burn:1.5},kb:6});P.act=null;if(!P.form){P.hunger=100;P.ascend()}})}},
+ a_phoen:{death(o){const m=mem();if(o.save||m.phx>G.time)return;m.phx=G.time+90;o.save=.5;G.later(.05,()=>{const P=G.P;fx.boom(P.x,P.z,6,'fire',{sh:1});blast(P.x,P.z,6,4,'fire',{st:{burn:1.5},kb:6});P.act=null;if(!(P.form>0)){P.hunger=100;P.ascend(1)}})}},
  a_noon:{tick(){const P=G.P;if(!(P.form>0)||!ready('noon',1))return;const l=awake(P,11);if(l.length){const f=pick(l);starfall(f.x,f.z,3,3.5)}}},
  /* Winterborn */
  a_cold:{pre(h){if(!own(h))return;const s=h.st={...(h.st||{})};if(typeof s.chill!=='number')s.chill=.8;else s.chill+=.5}},
@@ -201,7 +201,7 @@ mech({
  a_dusk:{perfect(f){if(!f||!f.alive||!f.st||dist(f,G.P)>14)return;const P=G.P;fx.beam({ax:P.x,az:P.z,bx:f.x,bz:f.z,c:0x9a4dff,w:.35,t:.22});fx.slash({x:f.x,z:f.z,ang:R(0,TAU),r:2.2,arc:3.2,c:0x9a4dff,c2:0xf0d8ff,t:.28,tilt:R(-.5,.5)});one(f,3,'shadow',{kb:3})}},
  a_ecl:{crit(h){const P=G.P;if(!own(h)||P.buffs.eclipse||!count('ecl',15))return;P.buff('eclipse',5,{crit:100},{icon:'eclipse',name:'Eclipse'});fx.ring({x:P.x,z:P.z,r:9,c:0x7a2aff,t:.8});word(P,'Eclipse',0xd0a8ff,22);sfx('form',P)},tick(){if(G.P.buffs.eclipse)loop('a_ecl',(dt,P)=>{const y=H(P.x,P.z)+3.3;fx.im(P.x,y,P.z,1.3,TEX.disc,0x040108,1,1,0,0,1,0);fx.im(P.x,y,P.z,1.62,TEX.ring,0xd8b0ff,1,2);for(let i=0;i<3;i++)fx.im(P.x,y,P.z,1.95+i*.25+Math.sin(G.time*5+i*2)*.1,TEX.ring,0x8a40ff,.4-i*.1,1.4)},()=>mx('a_ecl')&&!!G.P.buffs.eclipse)},hurt(o){if(G.P.buffs.eclipse&&o.src)o.dmg*=.6}},
  /* Stormherald */
- a_charge:{tick(){G.P.wel='storm'},swing(q){q.h.el=G.P.form?q.h.el:'storm';addSt(q,'shock',1)}},
+ a_charge:{tick(){G.P.wel='storm'},swing(q){q.h.el=G.P.beast?q.h.el:'storm';addSt(q,'shock',1)}},
  a_fleet:{tick(){const P=G.P;let n=0;for(const f of G.near(P.x,P.z,11))if(has(f,'shock'))n++;n=Math.min(6,n);const m=mem();if(n){if(m.fl!==n||(P.buffs.fleet?.t??0)<.5)P.buff('fleet',2,{atkSpd:5*n,castSpd:5*n},{icon:'lightning-trio',name:'Fleet Thunder'})}m.fl=n}},
  a_rod:{hurt(){const P=G.P;if(!ready('rod',3))return;fx.boom(P.x,P.z,4,'storm',{sh:.4});for(const f of G.near(P.x,P.z,4).slice(0,6))fx.beam({ax:P.x,az:P.z,bx:f.x,bz:f.z,c:0xffe04a,jag:.7,t:.25,w:.14});blast(P.x,P.z,4,2.2,'storm',{st:{shock:1,stun:.7},kb:4})}},
  a_bolt:{swing(q){if(!q.st.big)return;const t=G.P.tgt;if(t?.alive)G.later(.12,()=>bolt(t.x,t.z,2.5,2))}},

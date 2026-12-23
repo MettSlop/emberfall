@@ -60,8 +60,8 @@ boon({
  hammer:{n:'Haldis Listens',icon:'thor-hammer',d:'Every eighth hit rings like an anvil and shakes everything near your target.',mx:{y_hammer:1}},
  eaten:{n:'Sable, Inside',icon:'evil-eyes',d:'Hunger fills 40% faster and devouring makes you hit 25% harder for 6 s.',s:{hunger:40},mx:{y_eaten:1}},
  partner:{n:'Second Draft',icon:'crossed-slashes',d:'Every 12 s Sable cuts through the foe you are fighting.',mx:{y_partner:1}},
- sister:{n:"Ilyra's Hand",icon:'fire-spell-cast',d:'In Ember Form, Ilyra burns beside you and throws fire at your foes.',mx:{y_sister:1}},
- wings:{n:'Father\'s Wings',icon:'feathered-wing',d:'One more dodge, and Ember Form lasts 40% longer.',s:{dodgeN:1,formT:40}},
+ sister:{n:"Ilyra's Hand",icon:'fire-spell-cast',d:'While your class power burns, Ilyra burns beside you and throws fire at your foes.',mx:{y_sister:1}},
+ wings:{n:'Father\'s Wings',icon:'feathered-wing',d:'One more dodge, and your class power lasts 40% longer.',s:{dodgeN:1,formT:40}},
  dawn:{n:'The Dawn Song',icon:'sunrise',d:'Each area begins with a song: 12 s of healing and 20% more damage. It returns when a boss falls.',mx:{y_dawn:1}},
  vow:{n:'A Promise',icon:'shaking-hands',d:'When you drop low, Ilyra holds your hand: 3 s in which nothing can hurt you. Once a minute.',mx:{y_vow:1}}
 });

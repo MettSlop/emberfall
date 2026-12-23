@@ -2,6 +2,7 @@
 // HINT.id={t:text, art:'stick'|'tap'|'hold', on:()=>element to ring, when:()=>bool, done:()=>bool, show:()=>{}}. Off with ?dev (use ?dev&tut to see them).
 import {h,icon} from './dom.js';
 import {hudEl} from './hud.js';
+import {powerOf} from '../data/powers.js';
 import {isOpen} from './kit.js';
 import {G} from '../sim/game.js';
 import {S,save} from '../core/state.js';
@@ -12,7 +13,7 @@ const Q=new URLSearchParams(location.search),off=Q.has('dev')&&!Q.has('tut');
 let cur=null;const m={walk:0,x:null,z:null,hold:0,cast:0,dev:0,form:0,gear:0,pots:0,pts:0};
 const near=d=>G.foes.some(f=>f.alive&&f.awake&&dist(f,G.P)<d),calm=()=>!near(16),danger=()=>G.foes.some(f=>f.alive&&f.cur&&!f.cur.done&&f.cur.tele&&f.cur.tele.length&&f.cur.t<f.cur.wind&&dist(f,G.P)<5.5);
 export const HINT={
- form:{t:'You are full. Become fire.',art:'tap',on:()=>hudEl.form,when:()=>G.P.hunger>=100&&!G.P.form,done:()=>m.form},
+ form:{get t(){return powerOf().hint},art:'tap',on:()=>hudEl.form,when:()=>G.P.hunger>=100&&G.P.ready&&near(12),done:()=>m.form},
  devour:{t:'It falters. Tap to devour it.',art:'tap',on:()=>hudEl.atk,when:()=>!!G.P.devTgt(),keep:1.3,done:()=>m.dev},
  dodge:{t:'Red ground hurts. Roll out of it.',art:'tap',on:()=>hudEl.dod,when:danger,keep:3.2,show:()=>G.slow(1.1,.3),done:()=>G.P.act&&G.P.act.k==='dodge'},
  potion:{t:'That looks bad. Drink.',art:'tap',on:()=>hudEl.pot,when:()=>G.P.hp<G.P.maxHp*.42&&S.pots>0,keep:2,done:()=>S.pots<m.pots},

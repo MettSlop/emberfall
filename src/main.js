@@ -25,7 +25,7 @@ import {hudEl,faceStale} from './ui/hud.js';
 const Q=new URLSearchParams(location.search);
 const look={x:0,z:0};let last=0,acc=0,n=0,slow=0;
 /* one frame; draw=false advances everything without rendering (used by tools/play.js) */
-export function frame(rt,draw=true){rt=Math.min(rt,.1);const P=G.P;let dt=0;if(P&&G.level&&!G.paused)dt=advance(rt);if(P){look.x=input.mx*1.6;look.z=input.mz*2.2-(G.safe?0:1.6);stage.hurt=Math.max(0,stage.hurt-rt*2.2);updateStage(dt,rt,{x:P.x,y:P.y,z:P.z},look);fx.updateFx(dt);tickHud(rt);fx.flushFx();if(faceStale())faceOf(heroSpec(S,P.form>0),hudEl.face)}studioTick(rt);kitTick(rt);if(draw)renderStage(rt)}
+export function frame(rt,draw=true){rt=Math.min(rt,.1);const P=G.P;let dt=0;if(P&&G.level&&!G.paused)dt=advance(rt);if(P){look.x=input.mx*1.6;look.z=input.mz*2.2-(G.safe?0:1.6);stage.hurt=Math.max(0,stage.hurt-rt*2.2);updateStage(dt,rt,{x:P.x,y:P.y,z:P.z},look);fx.updateFx(dt);tickHud(rt);fx.flushFx();if(faceStale())faceOf(heroSpec(S,P.beast),hudEl.face)}studioTick(rt);kitTick(rt);if(draw)renderStage(rt)}
 function loop(t){requestAnimationFrame(loop);const rt=(t-last)/1000;last=t;if(document.hidden||rt>1)return;frame(rt);
  // adapt quality to the device
  if(S.opt.q<0&&!G.paused){acc+=rt;n++;if(n>=90){const f=acc/n;acc=n=0;if(f>1/38){if(++slow>1&&stage.q>0){setQuality(stage.q-1);slow=0}else if(slow>2&&stage.scale>.7){stage.scale-=.15;setQuality(stage.q);slow=0}}else slow=0}}}
