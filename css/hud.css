@@ -53,6 +53,7 @@
 .ab.off{filter:grayscale(1) brightness(.6)}
 .ab .n{position:absolute;right:-3px;bottom:-3px;min-width:19px;height:19px;border-radius:10px;background:#120c16;font:800 13px/19px var(--sans);text-align:center;color:var(--bone)}.ab .n:empty{display:none}
 .ab .ct{position:absolute;font:700 25px/1 var(--goth);color:#fff;text-shadow:0 2px 4px #000,0 0 6px #000}.cdg .fc{opacity:.28}.nomp .fc{color:#6f86b8;opacity:.6}
+.sk.again:not(.cdg){animation:again .9s ease-in-out infinite alternate}.sk.again .fc{opacity:1}@keyframes again{from{box-shadow:0 0 0 2px currentColor,0 0 6px currentColor}to{box-shadow:0 0 0 4px currentColor,0 0 22px currentColor}}
 .sk.empty{opacity:.25;pointer-events:none}.sk.empty .fc{opacity:0}
 .sk[data-el=fire]{color:#ffc08a;background:radial-gradient(circle at 38% 28%,#7a3a22,#2a130f 70%)}.sk[data-el=frost]{color:#cfeeff;background:radial-gradient(circle at 38% 28%,#2c5a7a,#101d2c 70%)}.sk[data-el=storm]{color:#fff3a8;background:radial-gradient(circle at 38% 28%,#6e6226,#241f0e 70%)}.sk[data-el=shadow]{color:#e0c8ff;background:radial-gradient(circle at 38% 28%,#533078,#1a0f28 70%)}.sk[data-el=poison]{color:#d4f7a8;background:radial-gradient(circle at 38% 28%,#3f6426,#14200d 70%)}
 .form{right:182px;bottom:92px;width:62px;height:62px;background:radial-gradient(circle at 45% 35%,#ffd27a,#ff6a1a 52%,#8a1c04);color:#3a0c02;opacity:0;pointer-events:none;transform:scale(.4);transition:.25s}

@@ -53,7 +53,7 @@ export const SG={
  learnRandom:el=>{const q=classSkills().filter(k=>!S.skills[k.id]&&!k.ult),e=q.filter(k=>k.el===el),l=e.length?e:q;return l.length?SG.learn(pick(l).id):SG.spts(1)},
  /* a companion joins. The companion module listens to 'recruit' */
  recruit:id=>{if(S.comps[id])return;S.flags['comp_'+id]=1;emit('recruit',id);if(!S.comps[id])S.comps[id]=1;if(!S.comp)S.comp=id;gain(person(id).n+' joins you','shaking-hands')},
- origin:id=>{S.origin=id;S.flags.originPicked=1;const base={soldier:'sword1',scholar:'staff1',thief:'dagger1',ember:'talon0',tinker:'hammer1'}[id];if(S.gear.weapon?.starter||!S.gear.weapon||S.lv<2){const b=BASE[base]?base:'sword1';const it=genItem({base:b,rar:1,lv:Math.max(1,S.lv)});it.starter=1;it.nw=0;if(!S.gear.weapon||S.lv<2)S.gear.weapon=it;if(G.P){G.P.recalc();G.P.dress()}emit('gear');gain(it.n,'swap-bag')}re()},
+ origin:id=>{S.origin=id;S.flags.originPicked=1;const base={soldier:'sword1',scholar:'staff1',thief:'dagger1',ember:'talon0',tinker:'hammer1',grave:'scythe0'}[id];if(S.gear.weapon?.starter||!S.gear.weapon||S.lv<2){const b=BASE[base]?base:'sword1';const it=genItem({base:b,rar:1,lv:Math.max(1,S.lv)});it.starter=1;it.nw=0;if(!S.gear.weapon||S.lv<2)S.gear.weapon=it;if(G.P){G.P.recalc();G.P.dress()}emit('gear');gain(it.n,'swap-bag')}re()},
  bossMod:(m,r=SG.tier())=>{const k='bm'+r;S.flags[k]={...(S.flags[k]||{}),...m}},
  boon:id=>{if(S.flags['boon_'+id])return;S.flags['boon_'+id]=1;const b=BOON[id];re();gain(b.n+': '+b.d,b.icon,'boon')},
  unboon:id=>{delete S.flags['boon_'+id];re()},

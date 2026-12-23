@@ -1,6 +1,6 @@
 // Everyone who fights on your side: companions, their pets, raised dead, summoned minions, clones, and things worth defending.
 // G.ally(spec) -> Ally. spec: {model:actor spec, n:name, life:seconds (0 = stays), hp:share of the hero's Life (.4) or absolute (>5), atk:damage factor (1 = a companion's normal blow),
-//   ranged:1, rng:reach, spd, follow:1|0, el, basic:{...see BASIC}, abil:[{id,cd,...}], x,z, tag:'skill id' (cap by tag with max:n), taunt:1 (foes like to hit it), glow:[r,g,b], on:{hit,end}, h, r}
+//   cls: a class of its own (sim/host.js), spot(a,P): its place in the formation, ranged:1, rng:reach, spd, follow:1|0, el, basic:{...see BASIC}, abil:[{id,cd,...}], x,z, tag:'skill id' (cap by tag with max:n), taunt:1 (foes like to hit it), glow:[r,g,b], on:{hit,end}, h, r}
 // Companion kits live in data/companions.js: KIT[id]={...same fields, abil, combo}.
 import {Actor} from './actor.js';
 import {G} from './game.js';
@@ -77,7 +77,7 @@ export class Ally extends Actor{
    else{this.face(angTo(this,T),dt,10);if(!this.keep){want=angTo(this,T)+this.side()*1.5;sp*=.18}}
    if(want!==null){vx=Math.sin(want)*sp;vz=Math.cos(want)*sp;const o=G.time*0;if(this.stuck>.7){this.ra=want+this.side()*1.3;this.run=.4;this.stuck=0;this.sd*=-1}if(sp>2)this.face(want,dt,12)}}
   else{ // formation: behind the shoulder, never in the way
-   const w0=[1.35,-1.35,2,-2,2.6,-2.6,1.7,-1.7][this.slot%8],fl=Math.sin(P.ang+1.35)+Math.cos(P.ang+1.35)*.6>.35?-1:1,a=P.ang+w0*fl,q=(this.o.gap||1.9+.12*this.slot),x=P.x+Math.sin(a)*q,z=P.z+Math.cos(a)*q,g=Math.hypot(x-this.x,z-this.z);this.go=dP>3.4+.2*this.slot||this.go&&(g>.7&&dP>1.5);if(!this.follow)this.go=0;
+   const w0=[1.35,-1.35,2,-2,2.6,-2.6,1.7,-1.7][this.slot%8],fl=Math.sin(P.ang+1.35)+Math.cos(P.ang+1.35)*.6>.35?-1:1,a=P.ang+w0*fl,q=(this.o.gap||1.9+.12*this.slot),[x,z]=this.o.spot?this.o.spot(this,P):[P.x+Math.sin(a)*q,P.z+Math.cos(a)*q],g=Math.hypot(x-this.x,z-this.z);this.go=dP>3.4+.2*this.slot||this.go&&(g>.7&&dP>1.5);if(!this.follow)this.go=0;
    if(this.go){let w=Math.atan2(x-this.x,z-this.z);if(dP>4&&!G.level.los(this.x,this.z,P.x,P.z,.35)&&G.level.flowDir(this.x,this.z,fd))w=Math.atan2(fd.x,fd.z);const v=clamp(g*2.6,1.6,dP>7?sp*1.35:Math.max(3.2,Math.min(sp,Math.hypot(P.vx,P.vz)+1)));vx=Math.sin(w)*v;vz=Math.cos(w)*v;this.face(w,dt,10)}
    else if(dP<4&&!this.o.pet)this.face(turn(this.ang,angTo(this,P),.6),dt,2)}
   // room for the hero and each other
@@ -90,7 +90,7 @@ export class Ally extends Actor{
  /* step out of telegraphed attacks */
  dangers(){if(this.act||this.grd>0||this.o.brave)return;for(const f of G.foes){const c=f.cur;if(!c||c.done||!c.s||!c.s.shape||!c.tele||!c.tele.length)continue;const p=f.origin(c.s,c),d=Math.hypot(p.x-this.x,p.z-this.z);if(d>12)continue;if(inShape({...c.s,x:p.x,z:p.z,ang:c.ang},this)&&c.wind-c.t<.55){const line=c.s.shape==='line';this.ra=line?c.ang+Math.PI/2*(angDiff(c.ang,angTo(p,this))>0?1:-1):Math.atan2(this.x-p.x,this.z-p.z);this.run=.42;if(this.A.has('Dodge_Forward'))this.shot('Dodge_Forward',{dur:.4,fade:.05});return}}}
 }
-G.ally=o=>{const P=G.P;if(o.tag&&o.max){const l=G.allies.filter(a=>a.tag===o.tag);while(l.length>=o.max)l.shift().end()}const a=new Ally(o);const g=R(0,TAU),q=o.x===undefined?{x:P.x+Math.sin(g)*1.6,z:P.z+Math.cos(g)*1.6}:o;a.ang=o.ang??P.ang;a.at(q.x,q.z);G.level.resolve(a,a.r);a.place();G.allies.push(a);reslot();if(!o.quiet)fx.burst({x:a.x,y:.7,z:a.z,n:9,tex:TEX.smoke,c:o.dust||[0x9a8a9a,0x2a2030],s:[.5,1.2],life:[.3,.6],spd:[.5,2],up:[.4,1.8],rad:.4,add:0,a:.5});return a};
+G.ally=o=>{const P=G.P;if(o.tag&&o.max){const l=G.allies.filter(a=>a.tag===o.tag);while(l.length>=o.max)l.shift().end()}const a=new(o.cls||Ally)(o);const g=R(0,TAU),q=o.x===undefined?{x:P.x+Math.sin(g)*1.6,z:P.z+Math.cos(g)*1.6}:o;a.ang=o.ang??P.ang;a.at(q.x,q.z);G.level.resolve(a,a.r);a.place();G.allies.push(a);reslot();if(!o.quiet)fx.burst({x:a.x,y:.7,z:a.z,n:9,tex:TEX.smoke,c:o.dust||[0x9a8a9a,0x2a2030],s:[.5,1.2],life:[.3,.6],spd:[.5,2],up:[.4,1.8],rad:.4,add:0,a:.5});return a};
 const reslot=()=>{let i=0;for(const a of G.allies)if(a.follow)a.slot=i++};
 /* ---------- speech: one voice at a time, never over a boss ---------- */
 let sayT=0;

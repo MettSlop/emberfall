@@ -49,6 +49,7 @@ export const BASE={
  spear1:W('Boar Spear','spear',3,{r:'spear_A'},1.02,{crit:1},{fulldmg:[18,.25]},'phys attack'),
  spear2:W('Halberd','spear',14,{r:'halberd'},1.1,{atkSpd:-5},{aoe:[20,.2]},'area heavy'),
  spear3:W('Sun Pike','spear',26,{r:'spear_B'},1.04,{atkSpd:3},{burnP:[24,.25]},'fire',{el:'fire'}),
+ scythe0:W('Churchyard Scythe','scythe',1,{r:{m:'scythe',scale:.93,paint:dye('cy',{metal:[150,152,138],warm:[74,62,58]})}},1.02,{},{minion:[12,.25]},'minion phys area'),
  scythe1:W('Harvest Scythe','scythe',7,{r:'scythe'},1.03,{crit:1},{lowdmg:[18,.25]},'kill phys area'),
  scythe2:W('Night Scythe','scythe',24,{r:{m:'scythe',scale:1.12,paint:dye('nh',{metal:[95,70,140],warm:[60,45,60],glow:(m,l)=>m?90*l:undefined})}},1.03,{crit:2},{onKillHp:[8,1.2]},'shadow kill',{el:'shadow'}),
  bow1:W('Hunting Bow','bow',1,bow('bow_A_withString'),.98,{atkSpd:2},{proj:[12,.25]},'proj attack'),

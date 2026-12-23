@@ -22,7 +22,7 @@ function batch(max,blend,tex){const g=new T.InstancedBufferGeometry();g.setAttri
  const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=blend?12:10;g.instanceCount=0;return {o,p,q,c,n:0,max,put(x,y,z,s,rot,tex,asp,flat,r,g2,b,a){if(this.n>=max)return;const i=this.n++*4;p[i]=x;p[i+1]=y;p[i+2]=z;p[i+3]=s;q[i]=rot;q[i+1]=tex;q[i+2]=asp;q[i+3]=flat;c[i]=r;c[i+1]=g2;c[i+2]=b;c[i+3]=a},
   flush(){g.instanceCount=this.n;for(const k of['ip','iq','ic']){const a=g.attributes[k];a.clearUpdateRanges();a.addUpdateRange(0,this.n*4);a.needsUpdate=true}this.n=0}}}
 export async function initFx(){sc=stage.scene;const tex=await new T.TextureLoader().loadAsync(new URL('../../assets/tex/fx.png',import.meta.url).href);tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;
- add=batch(1600,1,tex);nrm=batch(500,0,tex);sc.add(add.o,nrm.o);initText();await Promise.all([loadPack('sp'),loadPack('sp2')])}
+ add=batch(1600,1,tex);nrm=batch(500,0,tex);sc.add(add.o,nrm.o);initText();await Promise.all([loadPack('sp'),loadPack('sp2'),loadPack('sp3')])}
 /* ===== particles =====
  burst({x,y,z,n,tex,c:[from,to],s:[from,to],life:[a,b],spd:[a,b],up:[a,b],dir,arc,grav,drag,add,rad,rot,spin,k(brightness),asp,flat}) */
 export function burst(o){const n=stage.q===0?Math.ceil(o.n*.5):o.n;for(let i=0;i<n;i++){if(parts.length>1500)return;const a=o.dir!==undefined?o.dir+R(-1,1)*(o.arc??.6)/2:Math.random()*TAU,s=R(...(o.spd||[1,3])),ra=(o.rad||0)*Math.sqrt(Math.random()),ra2=Math.random()*TAU,t=Array.isArray(o.tex)?pick(o.tex):o.tex;

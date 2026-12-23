@@ -14,6 +14,7 @@ import {sfx,buzz} from '../core/audio.js';
 import {heroSpec} from '../sim/hero.js';
 import {run,holdAct,freeAct,tone,LAVA,fit,insts,spikes,mesh,done,gather,glyph,puff,bolt,wide,drain,need,Ally,allyHit,glide,safeSpot} from '../sim/skillkit.js';
 import './skills2.js';import './skills3.js';import './skills4.js';import './callings.js';
+import './skills5.js';
 const DIR=(o,a,d)=>({x:o.x+Math.sin(a)*d,z:o.z+Math.cos(a)*d});
 /* ===== Flame ===== */
 skill({id:'fireball',n:'Fireball',icon:'fireball',el:'fire',tags:['spell','proj','area'],mp:11,cd:1.1,rng:11,anim:'Magic_Shoot',castT:.4,hitF:.45,move:.35,m:2.1,s:'A ball of fire that explodes',rows:[['Explosion',1],['Each twin',.62,'twin'],['Burning ground, each second',.32,'pool']],

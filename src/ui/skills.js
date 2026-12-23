@@ -11,7 +11,7 @@ import {SOULS,soulOf} from '../data/souls.js';
 import {POWER,powerOf} from '../data/powers.js';
 import {fmt,emit} from '../core/util.js';
 import {sfx} from '../core/audio.js';
-const TAGN={spell:'Spell',attack:'Attack',melee:'Melee',proj:'Projectile',area:'Area',chain:'Chain',trap:'Trap',rig:'Machine'},ELN={fire:'Fire',frost:'Frost',shadow:'Shadow',storm:'Storm',poison:'Poison',phys:'Physical'};
+const TAGN={spell:'Spell',attack:'Attack',melee:'Melee',proj:'Projectile',area:'Area',chain:'Chain',trap:'Trap',rig:'Machine',minion:'Ally'},ELN={fire:'Fire',frost:'Frost',shadow:'Shadow',storm:'Storm',poison:'Poison',phys:'Physical'};
 const rmax=10;
 /* damage of one hit of a skill at a rank, without critical hits */
 export function skillDmg(sk,k,lv){const s=G.P.s,B=baseFor(s,sk.tags),b=sk.ally?s.spellB*1.15*(1+((s.minion||0)+(s.dmg||0)*.5)/100):(B.base||(sk.tags.includes('spell')?s.spellB:s.weapon))*(1+incOf(s,sk.el,B.tags||sk.tags)/100);return b*sk.m*k*(1+.11*(lv-1))*s.moreD}
@@ -35,10 +35,10 @@ SCREENS.skills={n:'Skills',icon:'spell-book',order:2,tab:true,badge:()=>Object.v
      h('div.pts',h('b.'+(S.spts?'has':'no'),S.spts),h('span',S.spts===1?'skill point':'skill points'))));
   const drawTabs=()=>tabs.replaceChildren(...T.map(k=>{const p=PATHS[k];return h('button.pth'+(p?'.e-'+p.el:'.e-soul')+(k===tab?'.on':''),{'aria-label':p?p.n:'Passives',tap:()=>go(k)},icon(p?p.icon:'burning-eye'),p&&pathSkills(k).some(evOpen)?h('i.new'):'')}));
   const go=(k,d)=>{const a=T.indexOf(tab),z=T.indexOf(k);if(a===z)return;tab=k;sfx('tab');drawTabs();drawList();foot();list.classList.remove('l','r');void list.offsetWidth;list.classList.add(z>a?'l':'r')};
-  /* a path as a tree: two ways in at the bottom, the ultimate on top. The diamonds beside a skill are its evolutions, left for rank 5, right for rank 10 */
-  const ROW={1:[25,3],2:[75,3],5:[50,2],11:[50,1],20:[50,0]},Yy=r=>50+r*126;
-  const drawList=()=>{if(tab==='passive')return drawPassives();const p=PATHS[tab],own=tab===S.path,l=pathSkills(tab),at=k=>ROW[lvOf(k.id)],kn=k=>!!S.skills[k.id];
-   const ln=(a,b)=>{const [x0,r0]=at(a),[x1,r1]=at(b),y0=Yy(r0),y1=Yy(r1);return`<path d="M${x0} ${y0}C${x0} ${(y0+y1)/2} ${x1} ${(y0+y1)/2} ${x1} ${y1}" class="${kn(a)?kn(b)?'on':'hot':''}"/>`},by=n=>l.find(k=>lvOf(k.id)===n),pairs=[[1,5],[2,5],[5,11],[11,20]].map(q=>q.map(by)).filter(q=>q[0]&&q[1]);
+  /* a path as a tree: two ways in at the bottom, the ultimate on top, with a sixth skill beside the fourth. The diamonds beside a skill are its evolutions, left for rank 5, right for rank 10 */
+  const ROW={1:[25,3],2:[75,3],5:[50,2],11:[50,1],20:[50,0]},ROW6={...ROW,11:[25,1],15:[75,1]},Yy=r=>50+r*126;
+  const drawList=()=>{if(tab==='passive')return drawPassives();const p=PATHS[tab],own=tab===S.path,l=pathSkills(tab),at=k=>(l.length>5?ROW6:ROW)[lvOf(k.id)],kn=k=>!!S.skills[k.id];
+   const ln=(a,b)=>{const [x0,r0]=at(a),[x1,r1]=at(b),y0=Yy(r0),y1=Yy(r1);return`<path d="M${x0} ${y0}C${x0} ${(y0+y1)/2} ${x1} ${(y0+y1)/2} ${x1} ${y1}" class="${kn(a)?kn(b)?'on':'hot':''}"/>`},by=n=>l.find(k=>lvOf(k.id)===n),pairs=[[1,5],[2,5],[5,11],[5,15],[11,20],[15,20]].map(q=>q.map(by)).filter(q=>q[0]&&q[1]);
    const node=k=>{const lv=skBase(k.id),[x,r]=at(k),bar=lv?'':learnBar(k),c=learnCost(k),ok=!lv&&canLearn(k),ev=S.skills[k.id]?.ev||[];
     const gems=(i,rk,side)=>(i||[]).length?h('span.gems.'+side,i.map(e=>h('i'+(ev.includes(e.id)?'.on':lv>=rk&&!i.some(q=>ev.includes(q.id))?'.open':'')))):'';
     return h('button.pn'+(lv?'.kn':ok?'.ok':bar?'.shut':'.poor')+(k.ult?'.u':''),{style:{left:x+'%',top:Yy(r)+'px'},'aria-label':k.n,tap:()=>skillSheet(k)},h('span.pdisc',gems(k.evo5,5,'lf'),disc(k,lv?S.slots.includes(k.id)?'in':'':ok?'':'off'),gems(k.evo10,10,'rt'),lv?h('b.lv',lv):''),h('b.nm',k.n),h('em',lv?evOpen(k)?'Choose an evolution':canUp(k)?'Rank up':'':bar||c+(c>1?' points':' point')))};

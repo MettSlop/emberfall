@@ -51,6 +51,8 @@ export function tickHud(rt){const P=G.P;if(!P||!root)return;const s=P.s,k=P.hp/P
  const Z=G.blaze;CL(E.bz,'on',Z.n>2);if(Z.n>2){W(E.bzk,Z.t/Z.T);CL(E.bz,'dim',Z.t<2)}else if(!Z.n&&E.bzt._z!==0)E.bzt.textContent='';
  CL(E.form,'on',P.ready||P.beast);CL(E.form,'back',P.beast);TX(E.dn,P.dodgeMax>1?P.dodges+'':'');RG(E.dod,P.dodges>=P.dodgeMax?0:1-P.dodgeT/1.7);CL(E.dod,'off',P.dodges<1);TX(E.pn,S.pots+'');RG(E.pot,(P.potCd||0)/POTCD);CL(E.pot,'cdg',P.potCd>0);ammo(P);CL(E.pot,'off',S.pots<1);CL(E.pot,'hot',k<.4&&S.pots>0);
  E.sk.forEach((b,i)=>{const id=P.slot(i);if(!id||!SK[id])return;const c=P.cds[id]||0,m=(P.cdm&&P.cdm[id])||1;RG(b,c>0?c/m:0);CL(b,'cdg',c>0);TX(b.ct,c>1?Math.ceil(c)+'':'');CL(b,'nomp',P.mp<P.cost(SK[id]))});
+ /* a second tap does something now (data/skills5.js) */
+ E.sk.forEach((b,i)=>CL(b,'again',(P.again?.[P.slot(i)]||0)>G.time));
  CL(root,'safe',G.safe);const a=G.act;CL(E.act,'on',a&&!G.scripted&&!(a.label==='Rest'&&k>.98&&!G.safe&&G.foes.some(f=>f.awake)));if(a&&E.act._l!==a){E.act._l=a;E.actl.textContent=a.label;E.act.querySelector('.fc').innerHTML=svg(a.icon||'hand')}
  // buffs
  let bs='';for(const id in P.buffs){const b=P.buffs[id];if(b.icon)bs+=`<i style="--k:${(b.t===Infinity?1:b.t/(b.T||1)).toFixed(2)}">${svg(b.icon)}${b.n>1?`<b>${b.n}</b>`:''}</i>`}for(const id in P.st)if(P.st[id].t>0)bs+=`<i class="db" style="color:#${STATUS[id].c.toString(16).padStart(6,'0')}">${svg(STATUS[id].icon)}</i>`;const sig=bs.replace(/--k:[\d.]+/g,'');if(E.bf._s!==sig){E.bf._s=sig;E.bf.innerHTML=bs}
