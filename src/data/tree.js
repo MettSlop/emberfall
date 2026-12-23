@@ -1,14 +1,16 @@
 // The passive tree: a night sky of twelve constellations around the Ember Heart, plus six ascendancies in its centre.
 // Content only: stars, their stats and texts, the layout, and the allocation rules. Mechanics (t_*, k_*, a_*) live in tree_mech.js.
-//  small star  {fx}: one stat.   notable (N below) and keystone (K below): {n,icon,d:text,fx:stats,mx:mechanics (default {t_id:1} / {k_id:1})}
-//  constellation: fig(id,name,colour,figure icon,[x,y],{rot,flip},stars,lines). Star coordinates sit on the figure, 0..500.
+//  small star  {fx}: one stat, three sizes.   notable (N below, and in the clusters of sky.js) and keystone (K below): {n,icon,d:text,fx:stats,mx:mechanics (default {t_id:1} / {k_id:1})}
+//  Where everything stands, and the clusters: sky.js. After a change there run node tools/sky.mjs.
 //  dark stars (t:'d'), hollow stars (t:'h', sockets for fallen stars) and the constellations' blessings: content in stars.js, rules here.
 //  S.tree = ids of lit stars. S.asc = {id,n:[ids]}. S.fs = fallen stars you own, S.sock = {hollow id: fallen star id}, S.bless = {constellation: 0..2}.
 import {S,save} from '../core/state.js';
 import {addSource,STAT,POW} from '../sim/stats.js';
 import {G} from '../sim/game.js';
 import {on,emit} from '../core/util.js';
-import {DARK,HOLLOW,BLESS,BLESS_N,REACH,genStar,crushGold} from './stars.js';
+import {DARK,BLESS,BLESS_N,REACH,genStar,crushGold,SHRINK} from './stars.js';
+import {build,CL} from './sky.js';
+import {PLACE} from './sky_pos.js';
 STAT.pen??=['of enemy resistance ignored','%'];STAT.chain??=['bounce for your projectiles'];STAT.regenPct=['of Life regenerated per second','%',1];
 export const ASC_LV=[12,25,35,45];
 /* ================= notables ================= */
@@ -116,73 +118,28 @@ const K={
  flurry:{n:'One Long Breath',icon:'spinning-blades',d:'Hold the attack button or a skill and it repeats by itself. Weapon strikes come 60% faster, skills cast and recover 40% faster, but your hits deal 35% less damage.'},
  patient:{n:'The Patient Hand',icon:'sands-of-time',d:'After a full second without striking, your next weapon strike is a combo finisher and deals double damage. Every other strike deals 40% less.'},
  still:{n:'Still as Stone',icon:'meditation',d:'Stand still for half a second and you deal 45% more damage and take 20% less. While you move you deal 25% less.'}};
-/* ================= constellations =================
- star: [x,y,{stat:value}] small, [x,y,'id'] notable, [x,y,'!id'] keystone. lines: 'a-b a-b' */
-export const FIG=1.42;                                     // world units per figure unit
-export const FIGS=[],NODES=[],TREE={},EDGES=[];
-const node=o=>{o.l=[];NODES.push(o);TREE[o.id]=o;return o};
-const link=(a,b,k)=>{a=TREE[a];b=TREE[b];a.l.push(b.id);b.l.push(a.id);EDGES.push({a,b,k})};
-const star=(id,x,y,v,fig)=>{const kind=typeof v==='string'?(v[0]==='!'?'k':'n'):'s';let o={fx:v};if(kind!=='s'){const q=v.replace('!',''),D=(kind==='k'?K:N)[q];if(!D)throw Error('no star '+q);o={...D,mx:D.mx||{[(kind==='k'?'k_':'t_')+q]:1}};D.used=1}return node({...o,id,x:Math.round(x),y:Math.round(y),t:kind,fig})};
-function fig(id,n,c,icon,[cx,cy],{rot=0,flip=0}={},stars,lines){const F={id,n,c,icon,x:cx,y:cy,rot,flip,nodes:[]};FIGS.push(F);const a=rot*Math.PI/180;
- stars.forEach(([x,y,v],i)=>{x=(x-250)*FIG*(flip?-1:1);y=(y-250)*FIG;F.nodes.push(star(id+i,cx+x*Math.cos(a)-y*Math.sin(a),cy+x*Math.sin(a)+y*Math.cos(a),v,F))});
- for(const e of lines.split(' ')){const [p,q]=e.split('-');link(id+p,id+q,'f')}}
-const X=830;
-fig('to','The Tortoise','#93b07c','turtle',[-X,-410],{},[
- [455,232,{hpPct:7}],[345,205,{armorPct:12}],[368,300,{vit:10}],[322,388,{block:5}],[385,455,'riposte'],[252,440,{thorns:3.5}],[182,388,{hpPct:7}],[118,455,'briar'],[136,300,{dr:3}],[160,205,{armorPct:12}],[45,232,'wall'],[252,165,{hpPct:7}],[252,42,'!mount'],[252,300,'!thicket'],[310,262,'slow'],[194,262,'rampart']],
- '0-1 1-2 2-3 3-5 5-6 6-8 8-9 9-11 11-1 3-4 6-7 9-10 11-12 2-14 14-13 8-15 15-13');
-fig('sw','The Sword','#d8b48e','broadsword',[-X,410],{rot:180},[
- [60,442,{attack:12}],[118,384,{str:10}],[177,325,'wake'],[128,272,{phys:14}],[88,214,'grudge'],[232,378,{melee:12}],[290,418,'toll'],[218,222,{phys:14}],[279,285,{stagger:20}],[298,142,{atkSpd:5}],[361,204,{lowdmg:14}],[380,58,'third'],[446,120,'exec'],[484,18,'!titan']],
- '0-1 1-2 2-3 3-4 2-5 5-6 2-7 2-8 7-9 8-10 9-11 10-12 11-13 12-13');
-fig('mw','The Maw','#e0604a','dragon-head',[0,-870],{},[
- [255,414,{hunger:15}],[166,424,{devHeal:25}],[78,408,'left'],[338,398,{hunger:15}],[384,318,{formT:15}],[474,232,'fuse'],[398,215,{formD:12}],[446,126,'glut'],[336,132,{hpPct:7}],[352,44,'!ravenous'],[254,138,{falter:5}],[258,228,'!ever'],[184,206,{formD:12}],[44,306,'dread'],[112,262,{hunger:15}],[226,326,'messy']],
- '0-1 1-2 0-3 3-4 4-6 6-5 6-7 6-8 8-9 8-10 10-12 12-14 14-13 2-13 4-15 15-11');
-fig('cr','The Crown','#e6c35c','queen-crown',[0,-1650],{},[
- [252,398,{gold:20}],[120,392,{mf:12}],[385,392,{gold:20}],[82,280,{potP:20}],[54,106,'coin'],[142,238,{xpPct:5}],[186,92,'shake'],[252,232,{all:5}],[318,92,'purse'],[364,238,{mf:12}],[448,106,'finder'],[423,280,{gold:20}],[252,318,'!merc']],
- '0-1 0-2 1-3 3-4 4-5 5-6 6-7 7-8 8-9 9-10 10-11 11-2 7-12');
-fig('wo','The Wolf','#a3b8dc','wolf-head',[-X,-1240],{},[
- [440,275,{minion:18}],[478,140,'pack'],[332,138,{agi:10}],[232,128,{minion:18}],[172,44,'!lone'],[142,184,{hpPct:7}],[38,152,'shared'],[108,258,{minion:18}],[24,268,'howl'],[28,370,'proc'],[128,346,{moveSpd:4}],[92,458,'lantern'],[225,322,{all:4}],[204,456,'!light'],[330,292,{atkSpd:5}]],
- '0-1 1-2 2-3 3-4 3-5 5-6 5-7 7-8 7-10 10-9 10-11 10-12 11-13 12-14 14-0');
-fig('th','The Thunderbird','#ded57e','eagle-emblem',[X,-1240],{},[
- [257,472,{storm:14}],[257,360,{int:10}],[156,418,'live'],[358,418,'stat'],[166,292,{castSpd:6}],[350,292,{shockP:20}],[108,196,{storm:14}],[408,196,{cdr:7}],[36,204,'fork'],[480,204,'cond'],[108,100,{spell:12}],[36,28,'!blade'],[408,100,{storm:14}],[480,28,'!eye'],[248,158,'sky'],[257,258,{mpPct:10}]],
- '0-1 1-2 1-3 1-4 1-5 4-6 5-7 6-8 7-9 6-10 7-12 10-11 12-13 1-15 15-14');
-fig('py','The Pyre','#ee9054','flame',[X,-410],{},[
- [142,476,{fire:14}],[62,388,{spell:12}],[36,258,'walk'],[116,298,{burnP:20}],[150,152,'kindle'],[204,226,{fire:14}],[242,22,'!candle'],[312,112,{int:10}],[366,214,{area:12}],[438,164,'cloak'],[442,284,{fire:14}],[486,364,'star'],[400,466,{aoe:10}],[236,344,'back'],[326,378,{dmg:9}]],
- '0-1 1-2 2-3 3-4 4-5 5-6 6-7 7-8 8-9 9-10 10-11 11-12 5-13 13-14 14-12');
-fig('st','The Winter Stag','#92cdea','deer-head',[X,410],{},[
- [52,248,{frost:14}],[168,258,{freezeP:20}],[336,258,{int:10}],[452,248,{armorPct:12}],[172,360,{frost:14}],[332,360,{resAll:7}],[252,460,'reply'],[112,165,{mpPct:10}],[46,70,'comf'],[158,30,'icicle'],[392,165,{frost:14}],[458,70,'deep'],[346,30,'!mind'],[252,222,{castSpd:6}],[252,338,'night']],
- '0-1 1-13 13-2 2-3 1-4 4-6 6-5 5-2 1-7 7-8 7-9 2-10 10-11 10-12 13-14');
-fig('ra','The Raven','#ab92ea','raven',[0,870],{},[
- [318,24,{crit:4}],[482,94,'cut'],[372,132,{critMul:16}],[214,76,'behind'],[150,190,{agi:10}],[164,316,{shadow:14}],[118,454,'van'],[212,476,{critMul:16}],[306,460,'omen'],[278,352,{crit:4}],[352,238,{shadow:14}],[374,376,'crows'],[250,226,'!all']],
- '0-1 1-2 0-2 0-3 3-4 4-5 5-6 6-7 7-8 8-9 9-10 10-2 9-11 5-12');
-fig('ha','The Hare','#86d8b8','rabbit',[X,1240],{flip:1},[
- [476,205,{moveSpd:4}],[388,108,{evade:4}],[236,28,'slip'],[166,88,'twice'],[304,138,{agi:10}],[304,222,{cdr:7}],[176,214,{moveSpd:4}],[80,308,{atkSpd:5}],[30,206,'gift'],[132,446,{evade:4}],[288,452,'wind'],[236,338,'!feather'],[412,288,'blur'],[388,392,{moveSpd:4}],[462,454,'!rest']],
- '0-1 1-4 4-2 4-3 4-5 0-5 5-6 6-7 7-8 7-9 9-10 10-11 5-12 12-13 13-14 10-13');
-fig('se','The Serpent','#93c862','snake',[0,1650],{},[
- [290,36,{poison:14}],[458,84,'quick'],[396,168,'!blood'],[170,70,{poisonP:20}],[150,162,'venom'],[240,215,{dot:14}],[346,240,{agi:10}],[430,318,'wound'],[412,412,{bleedP:20}],[310,464,{dot:14}],[200,454,'rot'],[102,396,{poison:14}],[52,310,'leech'],[128,276,{hpPct:7}],[300,346,'!rotk'],[210,342,'contag']],
- '0-1 1-2 0-3 3-4 4-5 5-6 6-7 7-8 8-9 9-10 10-11 11-12 12-13 13-15 15-14');
-fig('bo','The Bow','#dba08e','high-shot',[-X,1240],{},[
- [478,24,{proj:12}],[348,158,{atkSpd:5}],[232,92,'twin'],[122,70,{proj:12}],[26,26,'!splin'],[54,196,{agi:10}],[70,346,'needle'],[412,276,{proj:12}],[438,382,'rico'],[482,482,{moveSpd:4}],[322,454,{fulldmg:14}],[182,442,'volley'],[236,282,'far'],[132,394,{attack:12}],[38,472,'!still']],
- '0-1 1-2 2-3 3-4 4-5 5-6 6-13 1-7 7-8 8-9 9-10 10-11 11-13 1-12 12-13 13-14');
-/* ================= the hub: four origins on a ring around the Ember Heart ================= */
-export const HUB=345;
-const at=(deg,r=HUB)=>[Math.cos(deg*Math.PI/180)*r,Math.sin(deg*Math.PI/180)*r];
-const O={ember:[270,'Emberborn','fire-silhouette',{str:6,agi:6}],soldier:[188,'Soldier','visored-helm',{str:6,vit:6}],scholar:[-8,'Scholar','spell-book',{int:12}],thief:[90,'Thief','robber-mask',{agi:12}]};
-for(const k in O){const [a,n,icon,fx]=O[k],[x,y]=at(a);node({id:k,x:Math.round(x),y:Math.round(y),t:'o',n:"The "+n+"'s Star",icon,fx,d:''})}
-const ring=(id,a,v)=>{const [x,y]=at(a);star(id,x,y,v)};
-ring('r0',229,{hpPct:6});ring('r2',311,{mpPct:10});ring('r3',155,{attack:12});ring('r4',122,{hpPct:6});ring('r5',58,{cdr:7});ring('r6',25,{spell:12});
-for(const e of'soldier-r0 r0-ember ember-r2 r2-scholar soldier-r3 r3-r4 r4-thief thief-r5 r5-r6 r6-scholar'.split(' '))link(...e.split('-'),'r');
-/* two ways to use a button, close to every origin: hold it, or wait for it */
-for(const [id,a,k,v] of[['q0',229,'r0','!patient'],['q1',311,'r2','!flurry']]){const [x,y]=at(a,500);star(id,x,y,v);link(k,id,'r')}
-/* roads between constellations: road(from,to,[stars],bow) spreads the stars evenly, bent sideways by `bow` */
-let rn=0;const road=(a,b,l,bow=0)=>{const A=TREE[a],B=TREE[b],i=rn++,dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy);let p=a;l.forEach((v,j)=>{const k=(j+1)/(l.length+1),o=Math.sin(k*Math.PI)*bow,id='x'+i+'abcd'[j];star(id,A.x+dx*k-dy/L*o,A.y+dy*k+dx/L*o,v);link(p,id,'r');p=id});link(p,b,'r')};
-road('soldier','to0',[{vit:10},{armorPct:12}],-26);road('soldier','sw0',[{str:10}],14);road('scholar','py0',[{int:10},{fire:14}],22);road('scholar','st0',[{int:10},{frost:14}],-34);road('thief','ra0',[{agi:10}],10);
-road('ember','mw0',[{hunger:15},{hpPct:7}],16);road('sw4','bo0',[{agi:10},{attack:12}],-24);road('to5','sw6',['ground'],30);road('to10','wo11',[{hpPct:7},{minion:18},{armorPct:12}],-44);
-road('wo1','cr1',[{all:4},{gold:20}],-24);road('wo0','mw13',[{minion:18},'meal'],-34);road('cr0','mw10',[{potP:20},'toast'],20);road('cr2','th8',[{castSpd:6},{mf:12}],-24);road('th2','mw7',[{storm:14},{formT:15}],-28);
-road('th0','py4',[{castSpd:6},{int:10}],30);road('mw5','py2',['heart',{fire:14}],-30);road('mw2','to0',[{hunger:15},{hpPct:7}],22);road('py12','st11',['alch'],-30);road('st6','ha2',[{evade:4}],16);
-road('st0','ra1',['weave',{crit:4}],24);road('ra7','se0',[{dot:14}],14);road('bo9','se12',['barb'],-16);road('ha13','se1',[{agi:10},{poison:14}],26);road('r4','bo0',[{proj:12},{agi:10},{atkSpd:5}],36);road('ra11','ha0',[{critMul:16},{evade:4}],20);
-/* stars with a price, one beside each constellation, and the hollow ones between them */
-for(const F of FIGS){const [x,y,l,n,icon,fx,d]=DARK[F.id],o=node({id:'d'+F.id,x,y,t:'d',n,icon,fx,d,fig:F});F.nodes.push(o);for(const k of l.split(' '))link(o.id,k,'f')}
-HOLLOW.forEach(([x,y,l],i)=>{node({id:'h'+i,x,y,t:'h',n:'Hollow Star',icon:'star-swirl',fx:{},d:'It went out long ago. Set a fallen star into it and it changes every star in its reach.'});for(const k of l.split(' '))link('h'+i,k,'r')});
+/* ================= the sky: figures, clusters and roads come from sky.js, their places from sky_pos.js ================= */
+const COND={burn:'Burning',chill:'Chilled',shock:'Shocked',poison:'Poisoned',bleed:'Bleeding',stun:'Stunned or Frozen'},VS={low:'foes below 35% Life',full:'foes at full Life',big:'elites and bosses',far:'foes more than 6 metres away',near:'foes within 3 metres'};
+const IF={low:'Below half Life',full:'Above 90% Life',mana:'Above 70% Mana',still:'While you stand still',run:'While you run',crowd:'With three or more foes within 5 metres',alone:'With exactly one foe within 8 metres',ally:'While an ally fights beside you',shield:'While a shield protects you',form:'While your class power burns',hungry:'Above 70 Hunger',calm:'With no foe within 12 metres'};
+const ON={kill:'a kill',crit:'a critical hit',dodge:'a dodge',perfect:'a perfect dodge',block:'a block',evade:'an evaded hit',hurt:'being struck',cast:'using a skill',potion:'a potion',devour:'a Devour',broke:'breaking a foe',elite:'slaying an elite or boss'},EACHW={kill:'Kills',crit:'Critical hits',dodge:'Dodges',perfect:'Perfect dodges',block:'Blocks',evade:'Evaded hits',cast:'Skills',devour:'Devouring a foe',elite:'Slain elites and bosses'};
+const BY={melee:'Melee hits',attack:'Weapon attacks',proj:'Projectiles',any:'Your hits'},CAUSE={bleed:'cause Bleeding',poison:'Poison',shock:'Shock',chill:'Chill',burn:'cause Burning'};
+const low=k=>{const [l,u]=STAT[k]||[k];return[(u||''),/^(Life|Mana)$/.test(l)?l:l[0].toLowerCase()+l.slice(1)]},list=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0],stt=o=>list(Object.entries(o).map(([k,v])=>(k==='dr'||k==='leech'||k==='regenPct'?'':'+')+v+low(k)[0]+' '+low(k)[1]));
+const said=g=>{const [t,a,b,c,d]=g;return t==='vs'?`You deal ${b}% more damage to ${COND[a]?COND[a]+' foes':VS[a]}.`:t==='if'?`${IF[a]}: ${stt(b)}.`:t==='on'?`${stt(c)} for ${b} seconds after ${ON[a]}${d?`, stacking up to ${d} times`:''}.`:t==='st'?`${BY[c]} have a ${b}% chance to ${CAUSE[a]}.`:
+ `${EACHW[a]} ${/^(Devouring)/.test(EACHW[a])?'gives':'give'} back ${list(Object.entries(b).map(([k,v])=>k==='hp'?v+'% of your Life':k==='mp'?v+' Mana':k==='sh'?`a shield worth ${v}% of your Life`:k==='cd'?v+' seconds of every cooldown':v+' Hunger'))}.`};
+const SKY=build(PLACE),FB={};
+export const FIGS=SKY.figs.map(F=>FB[F.id]={...F,nodes:[]}),NODES=[],TREE={},EDGES=[];
+export {FIG,HUB} from './sky.js';
+const OR={ember:['Emberborn','fire-silhouette',{str:6,agi:6}],soldier:['Soldier','visored-helm',{str:6,vit:6}],scholar:['Scholar','spell-book',{int:12}],thief:['Thief','robber-mask',{agi:12}]};
+const CLN={};for(const c of CL)CLN[c.id]={...c.n,d:(c.n.g||[]).map(said).map(s=>s[0].toUpperCase()+s.slice(1)).join(' '),mx:c.n.g?{['g_'+c.id]:1}:{}};
+for(const q of SKY.nodes){const o={id:q.id,x:q.x,y:q.y,r:q.r,t:q.t,l:[]};if(q.cl)o.cl=q.cl;if(q.f)o.fig=FB[q.f];
+ if(q.t==='s'){o.z=q.z;o.fx=q.fx}else if(q.t==='o'){const [n,icon,fx]=OR[q.id];Object.assign(o,{n:'The '+n+"'s Star",icon,fx,d:''})}
+ else if(q.t==='d'){const [,,,n,icon,fx,d]=DARK[q.f];Object.assign(o,{n,icon,fx,d})}
+ else if(q.t==='h')Object.assign(o,{n:'Hollow Star',icon:'star-swirl',fx:{},d:'It went out long ago. Set a fallen star into it and it changes every star in its reach.'});
+ else{const D=q.t==='k'?K[q.ref]:CLN[q.ref]||N[q.ref];if(!D)throw Error('no star '+q.ref);D.used=1;const {used,g,...v}=D;Object.assign(o,{fx:{},...v,mx:D.mx||{[(q.t==='k'?'k_':'t_')+q.ref]:1}})}
+ NODES.push(o);TREE[o.id]=o;if(o.fig)o.fig.nodes.push(o)}
+for(const [a,b,k] of SKY.edges){const A=TREE[a],B=TREE[b];A.l.push(b);B.l.push(a);EDGES.push({a:A,b:B,k})}
+/* passive points a hero of this level has earned by levelling */
+export const PTS=2,earnedPts=lv=>(lv-1)*PTS;
 /* ================= ascendancies: six stars in the Ember Heart. Six nodes, four points (levels 12, 25, 35, 45) ================= */
 const asc=(n,c,icon,pitch,nodes)=>({n,c,icon,pitch,nodes});
 export const ASC={
@@ -229,10 +186,10 @@ export const ASC={
   ['unb','Unbowed','shield-reflect','Below half Life you take 35% less damage.'],
   ['cry','Warcry','shouting','When an elite falls or breaks, or four foes surround you, you roar: they are stunned for 1.5 seconds and you deal 40% more for 6. Once every 12 seconds.']])};
 const HX=[-90,-30,-150,30,150,90];
-for(const id in ASC){const A=ASC[id];A.id=id;A.nodes=A.nodes.map(([k,n,icon,d,mx,fx],i)=>({id:'a_'+k,t:'a',n,icon,d,fx:fx||{},mx:mx?{...mx,['a_'+k]:1}:{['a_'+k]:1},asc:A,x:Math.round(Math.cos(HX[i]*Math.PI/180)*150),y:Math.round(Math.sin(HX[i]*Math.PI/180)*150),i,l:[]}));for(const [a,b] of A.links=[[0,1],[0,2],[1,3],[2,4],[3,5],[4,5]]){A.nodes[a].l.push(A.nodes[b].id);A.nodes[b].l.push(A.nodes[a].id)}}
+for(const id in ASC){const A=ASC[id];A.id=id;A.nodes=A.nodes.map(([k,n,icon,d,mx,fx],i)=>({id:'a_'+k,t:'a',n,icon,d,fx:fx||{},mx:mx?{...mx,['a_'+k]:1}:{['a_'+k]:1},asc:A,r:29,x:Math.round(Math.cos(HX[i]*Math.PI/180)*150),y:Math.round(Math.sin(HX[i]*Math.PI/180)*150),i,l:[]}));for(const [a,b] of A.links=[[0,1],[0,2],[1,3],[2,4],[3,5],[4,5]]){A.nodes[a].l.push(A.nodes[b].id);A.nodes[b].l.push(A.nodes[a].id)}}
 /* ================= rules ================= */
-export const startId=()=>O[S.origin]?S.origin:'soldier';
-export const lit=id=>id===startId()||S.tree.includes(id);
+export const startId=()=>OR[S.origin]?S.origin:'soldier';
+let ls=null,lt=null,ln=0;export const lit=id=>{if(!ls||lt!==S.tree||ln!==S.tree.length){lt=S.tree;ln=lt.length;ls=new Set(lt)}return ls.has(id)||id===startId()};
 /* fallen stars at work: [{h: hollow star, q: fallen star, in: stars within reach}] */
 let sk=null;export const sockets=()=>sk||(sk=S.tree.filter(id=>TREE[id]?.t==='h'&&S.sock?.[id]).map(id=>({h:TREE[id],q:S.fs.find(q=>q.id===S.sock[id])})).filter(o=>o.q).map(o=>({...o,in:within(o.h,o.q.rad)})));
 export const within=(h,rad)=>NODES.filter(n=>n!==h&&n.t!=='h'&&n.t!=='o'&&Math.hypot(n.x-h.x,n.y-h.y)<=REACH[rad]);
@@ -248,7 +205,7 @@ export const refundCost=()=>Math.round(10*S.lv*(1+.04*S.lv));
 /* everything stays connected without it? */
 const holds=skip=>{const seen=new Set([startId()]),q=[startId()];while(q.length)for(const m of nb(q.pop()))if(m!==skip&&!seen.has(m)&&lit(m)){seen.add(m);q.push(m)}return seen};
 export const canRefund=id=>S.tree.includes(id)&&holds(id).size===S.tree.length;
-let cache=null;const changed=()=>{cache=sk=tch=null;if(G.P)G.P.recalc();save();emit('tree')};
+let cache=null;const changed=()=>{cache=sk=tch=ls=null;if(G.P)G.P.recalc();save();emit('tree')};
 /* the look of an ascendancy: undone before another is chosen (tree_mech.js sets both every tick) */
 const plain=()=>{const P=G.P;if(!P)return;P.wel=undefined;if(P.A)P.A.mat.u.uGlow.value.set(0,0,0)};
 export function take(ids){for(const id of ids){if(S.pts<1||!reachable(TREE[id]))break;S.pts--;S.tree.push(id)}changed()}
@@ -285,8 +242,10 @@ export function treeStats(){sk=tch=null;const o={mx:{}},add=n=>{const f=fxOf(n);
  for(const F of FIGS){const B=blessed(F);if(B)add({fx:B.fx,mx:{['c_'+B.id]:1}})}
  return o}
 let key='';addSource(()=>{const k=S.lv+S.origin;if(!cache||key!==k){key=k;cache=treeStats()}return cache});
+/* the sky grew: heroes from the time of the small one get all their points back, at the new rate of two a level */
+function bigSky(){const had=S.pts+S.tree.length+(S.flags.tree2?0:Math.floor(S.lv/3)),extra=Math.max(0,had-(S.lv-1)-Math.floor(S.lv/3));S.flags.tree2=S.flags.tree3=1;if(S.lv>1&&S.tree.length)S.flags.newSky=1;S.tree=[];S.sock={};S.bless={};S.pts=earnedPts(S.lv)+extra*2;for(const q of S.fs)if(SHRINK[q.m[0]])q.m[2]=Math.max(.1,Math.round(q.m[2]*SHRINK[q.m[0]]*10)/10)}
 /* loaded saves: drop stars that no longer exist or hang in the air, and give their points back */
-function heal(){cache=sk=tch=null;if(!Array.isArray(S.tree))S.tree=[];S.tree=S.tree.map(id=>id==='r1'?'ember':id);if(!S.flags.tree2){S.flags.tree2=1;S.pts+=Math.floor(S.lv/3)}for(const k in S.sock)if(!S.tree.includes(k)||!S.fs.some(q=>q.id===S.sock[k]))delete S.sock[k];const n=S.tree.length;S.tree=[...new Set(S.tree.filter(id=>TREE[id]&&id!==startId()))];const ok=holds();S.tree=S.tree.filter(id=>ok.has(id));S.pts+=n-S.tree.length;if(S.asc&&!ASC[S.asc.id])S.asc=null;if(S.asc)S.asc.n=(S.asc.n||[]).filter(i=>ASC[S.asc.id].nodes.some(n=>n.id===i)).slice(0,ASC_LV.length);told=earned()}
+function heal(){cache=sk=tch=ls=null;if(!Array.isArray(S.tree))S.tree=[];S.tree=S.tree.map(id=>id==='r1'?'ember':id);if(!S.flags.tree3)bigSky();for(const k in S.sock)if(!S.tree.includes(k)||!S.fs.some(q=>q.id===S.sock[k]))delete S.sock[k];const n=S.tree.length;S.tree=[...new Set(S.tree.filter(id=>TREE[id]&&id!==startId()))];const ok=holds();S.tree=S.tree.filter(id=>ok.has(id));S.pts+=n-S.tree.length;if(S.asc&&!ASC[S.asc.id])S.asc=null;if(S.asc)S.asc.n=(S.asc.n||[]).filter(i=>ASC[S.asc.id].nodes.some(n=>n.id===i)).slice(0,ASC_LV.length);told=earned()}
 /* say it when the ember has something to offer */
 const earned=()=>ASC_LV.filter(l=>S.lv>=l).length;let told=99;
 on('levelup',()=>{const n=earned();if(n>told)emit('toast',n===1?'The ember asks what you want to become':'An ascendant point is yours');told=n});

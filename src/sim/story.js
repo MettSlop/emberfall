@@ -37,7 +37,7 @@ export const SG={
  trust:(n,q)=>{S.flags.trust=(S.flags.trust||0)+n;if(!q)gain(n>0?'Ilyra trusts you more':'Ilyra trusts you less',n>0?'heart-plus':'heart-minus',n>0?'':'bad')},
  /* xp(40) is about a tenth of a level */
  xp:n=>{const v=Math.round(xpNeed(S.lv)*n/400);gain('+'+v+' experience','upgrade');if(G.P)gainXp(v);else S.xp+=v},
- pts:n=>{S.pts+=n;gain(sg(n)+' passive point'+(n>1?'s':''),'upgrade')}, spts:n=>{S.spts+=n;gain(sg(n)+' skill point'+(n>1?'s':''),'upgrade')},
+ pts:n=>{n*=2;S.pts+=n;gain(sg(n)+' passive point'+(n>1?'s':''),'upgrade')}, spts:n=>{S.spts+=n;gain(sg(n)+' skill point'+(n>1?'s':''),'upgrade')},
  ess:n=>{S.ess+=Math.round(n);gain(sg(Math.round(n))+' essence','burning-embers')},
  potion:n=>{S.pots=Math.max(0,S.pots+n);gain(sg(n)+' potion'+(Math.abs(n)>1?'s':''),'health-potion',n<0?'bad':'')},
  heal:f=>{if(G.P)G.P.hp=Math.min(G.P.maxHp,G.P.hp+G.P.maxHp*f);gain(f>=1?'Fully healed':'Healed','heart-plus')},

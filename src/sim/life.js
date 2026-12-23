@@ -22,7 +22,7 @@ export const flag=(k,v=1)=>{S.flags[k]=v;sg('flag',k,v)};
 const via=(k,a,f)=>typeof ST.SG?.[k]==='function'?(ST.SG[k](a),true):(f(),false);     // SG shows what you gained inside the dialogue; without it we do it here
 export const karma=n=>via('karma',n,()=>{S.k+=n});
 export const gold=n=>{n=Math.round(n);if(n>0)S.st.gold+=n;via('gold',n,()=>{S.gold=Math.max(0,S.gold+n);if(n>0)emit('gold',n)});sfx('coin')};
-export const pts=(n=1)=>{via('pts',n,()=>{S.pts+=n;emit('toast','+'+n+(n>1?' passive points':' passive point'),'#ffd27a')});sfx('levelup');save()};
+export const pts=(n=1)=>{n*=2;via('pts',n,()=>{S.pts+=n;emit('toast','+'+n+(n>1?' passive points':' passive point'),'#ffd27a')});sfx('levelup');save()};
 const AT={str:'Strength',int:'Intellect',agi:'Agility',vit:'Vitality'};
 export const attr=(k,n)=>{for(const q of k==='all'?Object.keys(AT):[k])if(typeof ST.SG?.stat==='function')ST.SG.stat(q,n);else{S.attr[q]=(S.attr[q]||0)+n;emit('toast',(n>0?'+':'')+n+' '+AT[q],n>0?'#a8e08a':'#ff8a6a')}G.P.recalc();save()};
 export const xp=(k=.2)=>via('xp',k*400,()=>gainXp(Math.round(xpNeed(S.lv)*k)));            // k: share of the current level

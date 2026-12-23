@@ -13,6 +13,7 @@ import {stage} from '../gfx/stage.js';
 import {T,propMat} from '../gfx/mat.js';
 import * as fx from '../gfx/fx.js';
 import {TEX,EL} from '../gfx/fx.js';
+import {CL} from './sky.js';
 import {on,emit,R,TAU,chance,clamp,dist,angTo,angDiff,pick} from '../core/util.js';
 import {sfx} from '../core/audio.js';
 /* ===== the two extra hooks ===== */
@@ -280,3 +281,17 @@ mech({
  /* The Bow */
  c_long:{pre(h){if(own(h)&&dist(h.tgt,G.P)>6)h.more*=1.3}},
  c_stray:{kill(){const P=G.P,f=G.nearest(P.x,P.z,12);if(!f?.awake)return;shoot({x:P.x,z:P.z,ang:angTo(P,f),spd:18,r:.4,life:1.2,homing:7,team:'p',tgt:f,fx:{tex:TEX.shard,s:.9,rot:0,c:0xffc8a0,light:0},hit:{...best(),m:1.3,proc:1,tags:['proj'],kb:1}})}}});
+
+/* ===== clusters of the sky (sky.js): rules in plain data, texts from the same data in tree.js ===== */
+const dst=f=>Math.hypot(f.x-G.P.x,f.z-G.P.z)-f.r;
+const VSF={burn:f=>has(f,'burn'),chill:f=>has(f,'chill')||has(f,'freeze'),shock:f=>has(f,'shock'),poison:f=>has(f,'poison'),bleed:f=>has(f,'bleed'),stun:f=>f.stun>0||has(f,'freeze')||f.broken,low:f=>f.hp<f.maxHp*.35,full:f=>f.hp>=f.maxHp*.999,big,far:f=>dst(f)>6,near:f=>dst(f)<3};
+const IFF={low:P=>P.hp<P.maxHp*.5,full:P=>P.hp>P.maxHp*.9,mana:P=>P.mp>P.s.maxMp*.7,still:P=>Math.hypot(P.vx,P.vz)<.5,run:P=>Math.hypot(P.vx,P.vz)>2.5,crowd:P=>G.near(P.x,P.z,5).length>=3,alone:P=>G.near(P.x,P.z,8).length===1,ally:()=>(G.allies||[]).some(a=>a.alive),shield:P=>P.shield>0,form:P=>P.form>0,hungry:P=>P.hunger>=70,calm:P=>!G.near(P.x,P.z,12).length};
+const HK={kill:'kill',crit:'crit',dodge:'dodge',perfect:'perfect',block:'block',evade:'evade',hurt:'hurt',cast:'cast',potion:'potion',devour:'devour',broke:'broke',elite:'kill'};
+for(const c of CL){const g=c.n.g;if(!g)continue;const id='g_'+c.id,M={},put=(k,f)=>{const o=M[k];M[k]=o?(a,b,x)=>{o(a,b,x);f(a,b,x)}:f};
+ g.forEach(([t,a,b,e,d],i)=>{const key=id+i;
+  if(t==='vs')put('pre',h=>{if(!h.ally&&VSF[a](h.tgt))h.more*=1+b/100});
+  else if(t==='st')put('pre',h=>{if(own(h)&&(e==='any'||h.tags.includes(e))&&chance(b/100))h.st={...h.st,[a]:h.st?.[a]||1}});
+  else if(t==='if')put('tick',()=>{const P=G.P,on=P.alive&&IFF[a](P);if(on!==!!P.buffs[key])on?P.buff(key,1e4,b):P.unbuff(key)});
+  else if(t==='on')put(HK[a],f=>{if(a==='elite'&&!big(f))return;G.P.buff(key,b,e,{max:d||1,icon:c.n.icon,name:c.n.n})});
+  else if(t==='get')put(HK[a],f=>{if(a==='elite'&&!big(f)||e&&!ready(key,e))return;const P=G.P;if(b.hp)heal(b.hp/100);if(b.mp)P.gain(b.mp);if(b.sh)shield(b.sh/100);if(b.hunger)P.feed(b.hunger);if(b.cd)for(const k in P.cds)if(P.cds[k]>0)P.cds[k]=Math.max(0,P.cds[k]-b.cd)})});
+ mech({[id]:M})}
