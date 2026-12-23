@@ -57,7 +57,7 @@ export function chargeTick(P,a,dt){const need=a.need,p=a.p=Math.min(1,a.t/need);
 export const PERFECT=.24;
 /* ---- the counter ---- */
 /* what is heavy enough to break a glowing attack */
-export const isHeavy=h=>!h.ally&&!h.proc&&(h.heavy||h.dash||h.step?.big||h.sk&&h.m>=.75);
+export const isHeavy=h=>!h.ally&&!h.proc&&!h.light&&(h.heavy||h.dash||h.step?.big||h.sk&&h.m>=.75);
 export function glint(f,c,dt){const k=c.t/c.wind,s=1+.25*Math.sin(G.time*26);fx.im(f.x,f.y+f.height*.62+(f.fly||0),f.z,(f.height*.95)*s,TEX.star2,0xbfeaff,.95,1.8,G.time*3);fx.im(f.x,f.y+f.height*.55+(f.fly||0),f.z,f.height*1.7,TEX.glow,0x58b4ff,.55,1.2);fx.im(f.x,f.y+.1,f.z,(f.r*2.6+(1-k)*4.2),TEX.ring,0x9fdcff,.85,1.4,0,1)}
 export function counter(f,h){const P=G.P,b=f.boss;f.cancel();for(const k in f.cds)f.cds[k]+=b?.6:1.2;G.slow(.42,.2);G.hitstop(.09);fx.ring({x:f.x,z:f.z,r:4.2,c:0x9fdcff,t:.45});fx.burst({x:f.x,y:f.height*.6,z:f.z,n:22,tex:[TEX.star,TEX.shard],c:[0xffffff,0x58b4ff],s:[.6,.08],life:[.35,.8],spd:[4,11],up:[1,6],grav:10,spin:8});fx.flash(f.x,f.z,0x9fdcff,30,9,.3);fx.num(f.x,f.height+1,f.z,'Counter!',{c:0xbfeaff,size:27,t:1.2});sfx('parry',f);sfx('break',f);buzz(45);
  if(f.stagMax)f.stag=(f.stag||0)+f.stagMax*(b?.3:.5);if(!b){f.stun=Math.max(f.stun,f.elite?1.7:2.2);f.hvT=G.time;f.push(h.ang??angTo(P,f),f.elite?16:20)}else f.lockT=Math.max(f.lockT||0,f.A.shot(f.d.anim?.broken||(f.A.has('Hit_B')?'Hit_B':f.d.anim?.hit||'Hit_A'),{dur:1})||1);

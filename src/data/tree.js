@@ -175,8 +175,10 @@ for(const q of SKY.nodes){const o={id:q.id,x:q.x,y:q.y,r:q.r,t:q.t,l:[]};if(q.re
  else if(q.t==='h')Object.assign(o,{n:'Hollow Star',icon:'star-swirl',fx:{},d:'It went out long ago. Set a fallen star into it and it changes every star in its reach.'});
  else{const D=q.t==='k'?K[q.ref]:CLN[q.ref]||N[q.ref];if(!D)throw Error('no star '+q.ref);D.used=1;const {used,g,...v}=D;Object.assign(o,{fx:{},...v,mx:D.mx||{[(q.t==='k'?'k_':'t_')+q.ref]:1}})}
  NODES.push(o);TREE[o.id]=o;if(o.fig)o.fig.nodes.push(o)}
+/* a name that only helps the risen dead or machines is offered to those who have some */
+const fits=o=>{const k=Object.keys(o.fx),r=k.filter(x=>/^raise/.test(x)).length,g=k.filter(x=>/^rig/.test(x)).length;return o.g.length||k.length>r+g||r&&S.origin==='grave'||g&&(S.origin==='tinker'||S.asc?.id==='siegewright')};
 /* names on offer at a nameless star: its constellation's, or those of the two nearest, and the common ones */
-export const namesFor=n=>[...(n.fig?[n.fig.id]:[...FIGS].sort((a,b)=>Math.hypot(a.x-n.x,a.y-n.y)-Math.hypot(b.x-n.x,b.y-n.y)).slice(0,2).map(F=>F.id)),''].map(k=>({fig:k?FB[k]:null,l:NAMES[k]}));
+export const namesFor=n=>[...(n.fig?[n.fig.id]:[...FIGS].sort((a,b)=>Math.hypot(a.x-n.x,a.y-n.y)-Math.hypot(b.x-n.x,b.y-n.y)).slice(0,2).map(F=>F.id)),''].map(k=>({fig:k?FB[k]:null,l:NAMES[k].filter(fits)}));
 for(const k in NAMES)for(const o of NAMES[k]){o.d=said(o.g);o.t='m'}
 export const nameOf=id=>NAME[S.named?.[id]];
 export const nameAt=q=>Object.keys(S.named||{}).find(k=>S.named[k]===q);
@@ -243,7 +245,7 @@ export const ASC={
   ['plates','Bolted On','metal-plate','Every fourth hit rings off your plates and does nothing.',{a_plates:1},{armorPct:30}],
   ['chain2','Chain Reaction','mine-explosion','Blows that strike an area have a 25% chance to go off once more: 140% fire damage within 2.5 metres.'],
   ['spare','Fifth Gear','gears','Every fifth skill deals 80% more damage and is ready again at once.'],
-  ['old','Old Faithful','turret','Every 12 seconds of battle a gun climbs out of your pack and fires for 8 seconds: 90% damage a shot.'],
+  ['old','Old Faithful','turret','Every 12 seconds of battle a Spitkettle climbs out of your pack. It spits coals for 8 seconds, 90% fire damage each, and then blows up.'],
   ['siege','The Long Barrage','cannister','Every 14 seconds of battle shells walk over your foes for 3 seconds: ten of them, 190% fire damage within 2.6 metres each.']])};
 const HX=[-90,-30,-150,30,150,90];
 for(const id in ASC){const A=ASC[id];A.id=id;A.nodes=A.nodes.map(([k,n,icon,d,mx,fx],i)=>({id:'a_'+k,t:'a',n,icon,d,fx:fx||{},mx:mx?{...mx,['a_'+k]:1}:{['a_'+k]:1},asc:A,r:29,x:Math.round(Math.cos(HX[i]*Math.PI/180)*150),y:Math.round(Math.sin(HX[i]*Math.PI/180)*150),i,l:[]}));for(const [a,b] of A.links=[[0,1],[0,2],[1,3],[2,4],[3,5],[4,5]]){A.nodes[a].l.push(A.nodes[b].id);A.nodes[b].l.push(A.nodes[a].id)}}

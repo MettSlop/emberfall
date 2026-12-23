@@ -33,6 +33,7 @@ export function tickStatus(a,dt){a.slowK=1;for(const id in a.st){const s=a.st[id
 function dot(a,d,el,src,id){if(a===G.P){G.P.takeDmg(d,{el,dot:1});return}d*=(1-(a.res?.[el]||0));if(has(a,'vuln'))d*=1.2;if(a.boss)d=soften(a,d);a.hp-=d;a.lastDot=(a.lastDot||0)+d;if(!a.dotT||G.time-a.dotT>.6){a.dotT=G.time;if(S.opt.num&&a.lastDot>=1)fx.num(a.x,a.height,a.z,fmt(a.lastDot),{c:STATUS[id].c,size:14,t:.6});a.lastDot=0}if(a.hp<=0)a.die({src,el,dot:1,dealt:d})}
 /* ===================== player and ally hits =====================
  hit(tgt,{m,el,tags,st:{burn:1},kb,stag,flat,base,crit,proc,ang,src,ally}) -> damage dealt
+ light 1: a blow from something built (sim/rigs.js): stops no time, never counts as heavy.
  m multiplies weapon damage (tags has 'attack') or spell power (tags has 'spell'); flat adds raw damage. st values multiply the default strength. */
 /* bosses shrug off part of a burst: up to 12% of their Life lands in full and 5% a second flows off again; what goes beyond counts for a fifth. Keeps a boss a fight for heroes who are far too strong */
 const soften=(b,d)=>{const M=b.maxHp;b.bst=Math.max(0,(b.bst||0)-(G.time-(b.bstT??G.time))*M*.05);b.bstT=G.time;const room=Math.max(0,M*.12-b.bst);if(d>room)d=room+(d-room)*.2;b.bst+=d;return d};
@@ -52,9 +53,9 @@ export function hit(tgt,o){if(!tgt||!tgt.alive||tgt.invul)return 0;const P=G.P,s
  d*=1-(tgt.res?.[el]||0)*(1-Math.min(.9,(s.pen||0)/100));d*=1-(tgt.dr||0);if(tgt.boss)d=soften(tgt,d);d=Math.max(1,d);h.dealt=d;h.crit=crit;
  // land it
  const ang=h.ang??angTo(h.src,tgt);tgt.hp-=d;tgt.hitBy=h;if(P.beast&&(tgt.boss||tgt.elite)&&!h.proc&&!h.ally)P.bigT=G.time;if(h.basic&&!h.proc&&!h.ally&&!P.beast&&!P.wc.ranged&&!(G.time<P.mpHT)){P.mpHT=G.time+.12;P.mp=Math.min(s.maxMp,P.mp+s.maxMp*.02*h.m)}const kb=h.kb*(tgt.boss?0:tgt.elite?.35:1);if(kb)tgt.push(ang,kb*3.2);if(hv&&!tgt.boss){tgt.hvT=G.time;tgt.slam=0}tgt.flash(crit?0xfff0c0:null);
- if(S.opt.num){const c=crit?0xffd24a:el==='phys'?0xf4ece0:EL[el][0];fx.num(tgt.x,tgt.height+.1,tgt.z,fmt(d),{c,crit,size:h.proc||h.ally?14:18});if(word)fx.num(tgt.x,tgt.height+.9,tgt.z,word,{c:wc,size:20,t:1})}
+ if(S.opt.num){const c=crit?0xffd24a:el==='phys'?0xf4ece0:EL[el][0];fx.num(tgt.x,tgt.height+.1,tgt.z,fmt(d),{c,crit,size:h.proc||h.ally||h.light?14:18});if(word)fx.num(tgt.x,tgt.height+.9,tgt.z,word,{c:wc,size:20,t:1})}
  if(!h.quiet)fx.impact(tgt.x-Math.sin(ang)*tgt.r*.6,tgt.height*.5,tgt.z-Math.cos(ang)*tgt.r*.6,el,crit?1.35:.9,ang);
- if(!h.ally&&!h.proc){G.hitstop(crit?.055:.028);if(crit){stage.c.shake<.25&&fx.shake(.16);S.st.crit++}sfx(h.snd||(tags.includes('melee')?'hit':'hit_'+h.el),tgt,crit?1.1:1)}
+ if(!h.ally&&!h.proc){h.light||G.hitstop(crit?.055:.028);if(crit){stage.c.shake<.25&&fx.shake(.16);S.st.crit++}sfx(h.snd||(tags.includes('melee')?'hit':'hit_'+h.el),tgt,crit?1.1:1)}
  // stagger
  if(tgt.stagMax&&!tgt.broken){tgt.stag=(tgt.stag||0)+h.stag*(1+(s.stagger||0)/100)*(crit?1.5:1)*(h.proc?.3:1);if(tgt.stag>=tgt.stagMax)tgt.breakGuard()}
  // statuses

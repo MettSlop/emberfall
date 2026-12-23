@@ -11,7 +11,7 @@ import {SOULS,soulOf} from '../data/souls.js';
 import {POWER,powerOf} from '../data/powers.js';
 import {fmt,emit} from '../core/util.js';
 import {sfx} from '../core/audio.js';
-const TAGN={spell:'Spell',attack:'Attack',melee:'Melee',proj:'Projectile',area:'Area',chain:'Chain',trap:'Trap'},ELN={fire:'Fire',frost:'Frost',shadow:'Shadow',storm:'Storm',poison:'Poison',phys:'Physical'};
+const TAGN={spell:'Spell',attack:'Attack',melee:'Melee',proj:'Projectile',area:'Area',chain:'Chain',trap:'Trap',rig:'Machine'},ELN={fire:'Fire',frost:'Frost',shadow:'Shadow',storm:'Storm',poison:'Poison',phys:'Physical'};
 const rmax=10;
 /* damage of one hit of a skill at a rank, without critical hits */
 export function skillDmg(sk,k,lv){const s=G.P.s,B=baseFor(s,sk.tags),b=sk.ally?s.spellB*1.15*(1+((s.minion||0)+(s.dmg||0)*.5)/100):(B.base||(sk.tags.includes('spell')?s.spellB:s.weapon))*(1+incOf(s,sk.el,B.tags||sk.tags)/100);return b*sk.m*k*(1+.11*(lv-1))*s.moreD}

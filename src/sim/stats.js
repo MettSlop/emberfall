@@ -11,6 +11,7 @@ export const SRC=[];                                             // functions ()
 export const addSource=f=>{SRC.push(f)};
 export const PRE=[];                                             // functions (s)=>void, run when everything is added up and nothing is derived yet
 export const ORIGIN={soldier:{str:4,int:0,agi:1,vit:4},scholar:{str:0,int:6,agi:1,vit:2},thief:{str:1,int:1,agi:6,vit:1},ember:{str:3,int:0,agi:3,vit:3}};
+ORIGIN.tinker={str:3,int:2,agi:1,vit:3};
 export const STAT={ammo:['more shots before you reload'], // key:[label, suffix, decimals]  used by tooltips and the character sheet
  hp:['Life'],mp:['Mana'],hpPct:['Life','%'],mpPct:['Mana','%'],armor:['Armour'],armorPct:['Armour','%'],hpRegen:['Life per second','',1],mpRegen:['Mana per second','',1],regenPct:['of Life regenerated per second','%',1],
  str:['Strength'],int:['Intellect'],agi:['Agility'],vit:['Vitality'],all:['all attributes'],

@@ -89,7 +89,7 @@ const CODE={ball:()=>data(new T.IcosahedronGeometry(1,12),()=>[.35,0,0,1]),dome:
 const shapeOf=n=>own[n]||(own[n]=CODE[n]?CODE[n]():hasMesh(n)?geo(n):null);
 /* ---- batches ---- */
 const B=new Map(),MX=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),P0=new T.Vector3(),S0=new T.Vector3();
-function make(k,sh,mt){const g0=shapeOf(sh);if(!g0)return null;const M=MAT[mt],max=/lick|chip|shard|slab|clus|link|arrow|knife|peak|caltrop/.test(sh)?96:/bolt|hand|blade|fang|shroom|soul/.test(sh)?48:16,g=new T.InstancedBufferGeometry();for(const a of['position','normal','color'])g.setAttribute(a,g0.attributes[a]);g.setIndex(g0.index);
+function make(k,sh,mt){const g0=shapeOf(sh);if(!g0)return null;const M=MAT[mt],max=/lick|chip|shard|slab|clus|link|arrow|knife|peak|caltrop|pool/.test(sh)?96:/bolt|hand|blade|fang|shroom|soul/.test(sh)?48:16,g=new T.InstancedBufferGeometry();for(const a of['position','normal','color'])g.setAttribute(a,g0.attributes[a]);g.setIndex(g0.index);
  const A={};for(const n of['m0','m1','m2','iv']){const a=new T.InstancedBufferAttribute(new Float32Array(max*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute(n,a);A[n]=a}g.instanceCount=0;
  const u={uTime:U.uTime,c0:{value:M.c[0]},c1:{value:M.c[1]},c2:{value:M.c[2]},c3:{value:M.c[3]},uK:{value:M.k||1},uAmp:{value:M.amp||0},uFq:{value:M.fq||2},uInv:{value:M.inv||0},uA:{value:M.al||1},uD:{value:new T.Vector3(...(DIR3[sh]||[0,1,0]))}};
  const m=new T.Mesh(g,new T.ShaderMaterial({vertexShader:M.s.v,fragmentShader:M.s.f,uniforms:u,...M.s.opt,...(M.s.opt.transparent?{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}:{})}));m.frustumCulled=false;m.renderOrder=M.ord||M.s===SHELL?M.ord||9:M.s===BOLT?10:M.s===FLAME?8:0;stage.scene.add(m);

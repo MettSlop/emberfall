@@ -18,6 +18,7 @@ export const POWER={
  scholar:{n:'Open Book',icon:'open-book',t:8,min:100,hint:'You are full. Open the book.',s:'Three stronger skills, free of Mana',d:'For 8 seconds the book lies open: your next three skills cost no Mana and deal 60% more damage.'},
  thief:{n:'Gone',icon:'hidden',t:8,min:100,hint:'You are full. Be gone.',s:'Vanish, then strike from nowhere',d:'Nobody sees you for 3 seconds, or until you strike. That first strike is critical and deals double damage. You keep 25% critical chance until 8 seconds have passed.'},
  ember:{n:'Ember Form',icon:'fire-silhouette',t:10,min:40,hint:'You are full. Become fire.',s:'Become fire, claw down the big ones',d:'You become fire and fight with claws. A full Hunger burns for 10 seconds, and claw skills burn it faster. Elites and bosses take 60% more damage from you, others 15%, and while you claw at a big one the fire burns 40% slower. Needs 40 Hunger. Tap again to turn back and keep what is left.',claws:['c_rend','c_bite','c_wing','c_sun']}};
+POWER.tinker={n:'Full Steam',icon:'steam-blast',t:8,min:100,hint:'You are full. Full steam.',s:'Your machines run red-hot',d:'Two Spitkettles jump out of your pack. For 8 seconds all your machines run red-hot, twice as many may stand, and skills come back twice as fast. When it is over every machine lets off its steam in one blast and stays whole.'};
 export const powerOf=()=>POWER[S.origin]||POWER.soldier;
 addSource(()=>({mx:{['w_'+(POWER[S.origin]?S.origin:'soldier')]:1}}));
 const on8=()=>G.P&&G.P.form>0;

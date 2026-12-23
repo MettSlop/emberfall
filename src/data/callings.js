@@ -19,6 +19,9 @@ export const PATHS={
  dragonblood:{of:'ember',n:'Dragonblood',el:'fire',icon:'spiked-dragon-head',t:'Something in the family. Very far back.',d:'Breath, wings and falling fire.',sk:['breath','wingbeat','cinderwave','drake','meteor']},
  beast:{of:'ember',n:'Beast',el:'phys',icon:'claw-slashes',t:'It walks on four legs in your dreams.',d:'Pounce, tear, howl. The pack comes when you call.',sk:['pounce','bloodhowl','frenzy','bloodrite','wildhunt']},
  ashwalker:{of:'ember',n:'Ashwalker',el:'shadow',icon:'haunting',t:'You burned down once. It was not so bad.',d:'Leave bodies of ash behind and let the dead do the hunting.',sk:['lostsouls','ashwalk','umbra','lastrites','pyre']}};
+PATHS.stoker={of:'tinker',n:'Stoker',el:'fire',icon:'coal-pile',t:'Feed it. It has earned it.',d:'Stoves, pipes and a very large furnace. Stand among them, strike beside them, keep them hot.',sk:['spitkettle','bellows','steamline','crucible','furnace']};
+PATHS.sapper={of:'tinker',n:'Sapper',el:'poison',icon:'dynamite',t:'You were paid by the hole.',d:'Kegs, mines and gas. Everything sets off everything else, and you leave with the first blast.',sk:['keg','shortfuse','snapmines','firedamp','undermine']};
+PATHS.outrider={of:'tinker',n:'Outrider',el:'phys',icon:'cartwheel',t:'Why walk to a fight you can run over?',d:'A saw on a chain, a cart without brakes, arms that do not tire. Ride it, wear it, throw it.',sk:['sawwheel','winchpost','rattlecart','sparehands','grandfather']};
 export const callings=(o=S.origin)=>Object.keys(PATHS).filter(p=>PATHS[p].of===o);
 export const pathSkills=p=>PATHS[p].sk.map(id=>SK[id]);
 /* the calling of the hero's class that teaches a skill, and the level it wants there */

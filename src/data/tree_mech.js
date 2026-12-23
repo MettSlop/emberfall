@@ -14,6 +14,10 @@ import {T,propMat} from '../gfx/mat.js';
 import * as fx from '../gfx/fx.js';
 import {TEX,EL} from '../gfx/fx.js';
 import {CL} from './sky.js';
+import {kettle} from './skills_tinker.js';
+import {pack} from '../sim/rigs.js';
+import {SK,castCtx,skM} from '../sim/skills.js';
+import {safeSpot} from '../sim/skillkit.js';
 import {NAMES,PAIRS} from './names.js';
 import {BLESS} from './stars.js';
 import {on,emit,R,TAU,chance,clamp,dist,angTo,angDiff,pick} from '../core/util.js';
@@ -302,15 +306,11 @@ mech({
  a_plates:{hurt(o){if(!(o.dmg>0)||!count('plates',4))return;o.dmg=0;const P=G.P;word(P,'Clang',0xf0d8b0,17);fx.burst({x:P.x,y:1.1,z:P.z,n:9,tex:TEX.spark2,c:[0xffffff,0xffa040],s:[.5,.08],life:[.15,.35],spd:[3,8],up:[0,4],grav:9});sfx('block',P)}},
  a_chain2:{hit(h){if(!own(h)||!h.tags.includes('area')||!chance(.25)||!ready('chain2',.12))return;const {x,z}=h.tgt;G.later(.14,()=>{fx.boom(x,z,2.2,'fire',{sh:.2});blast(x,z,2.5,1.4,'fire',{kb:2});sfx('boom',{x,z},.45)})}},
  a_spare:{pre(h){const m=mem();if(!h.sk||!own(h))return;if(m.gear===4||m.gearT>G.time&&h.sk===m.gearS)h.more*=1.8},
-  cast(sk,n,x){const m=mem(),P=G.P;if(x?.echo||sk.src==='form')return;m.gear=(m.gear||0)+1;if(m.gear===4){P.buff('gear5',1e4,{},{icon:'gears',name:'Fifth Gear'});sfx('tone4',P,.5);return}if(m.gear<5)return;m.gear=0;m.gearT=G.time+3;m.gearS=sk;P.unbuff('gear5');G.later(.02,()=>{P.cds[sk.id]=0});fx.ring({x:P.x,z:P.z,r:2.2,c:0xffb860,t:.35});word(P,'Fifth gear',0xffc880,17)}},
- a_old:{tick(){const P=G.P;if(!awake(P,11).length||!ready('oldf',12))return;oldGun(P)}},
+  cast(sk,n,x){const m=mem(),P=G.P;if(x?.echo||sk.src==='form')return;m.gear=(m.gear||0)+1;if(m.gear===4){P.buff('gear5',1e4,{},{icon:'gears',name:'Fifth Gear'});sfx('tone4',P,.5);return}if(m.gear<5)return;m.gear=0;m.gearT=G.time+3;m.gearS=sk.id;P.unbuff('gear5');G.later(.02,()=>{P.cds[sk.id]=0});fx.ring({x:P.x,z:P.z,r:2.2,c:0xffb860,t:.35});word(P,'Fifth gear',0xffc880,17)}},
+ a_old:{tick(){const P=G.P;if(!pack()||!awake(P,11).length||!ready('oldf',12))return;oldGun(P)}},
  a_siege:{tick(){const P=G.P;if(!awake(P,11).length||!ready('siege14',14))return;sfx('whoosh',P,.7);for(let i=0;i<10;i++)G.later(.25+i*.3,()=>{if(!P.alive)return;const l=awake(P,12);if(!l.length)return;const f=pick(l),q={x:f.x+R(-.8,.8),z:f.z+R(-.8,.8)};fx.tele&&fx.ring({...q,r:2.6,c:0xff9a4a,t:.4,w:.05});for(let k=0;k<6;k++)G.later(.05*k,()=>fx.im(q.x,H(q.x,q.z)+9-k*1.6,q.z,.9,TEX.glow,0xffb060,1,2));G.later(.34,()=>{fx.boom(q.x,q.z,2.5,'fire',{sh:.25});blast(q.x,q.z,2.6,1.9,'fire',{st:{burn:.6},kb:3});sfx('boom',q,.6)})})}}});
-/* a small gun on three legs, for heroes of any class */
-const oldGun=P=>{const a0=P.ang+2.4,x=P.x+Math.sin(a0)*1.6,z=P.z+Math.cos(a0)*1.6,L=G.level,t0=G.time;let ang=P.ang,next=.5,kick=0;fx.burst({x,y:.3,z,n:10,tex:TEX.smoke,c:[0xc8b8a8,0x3a302c],s:[.4,1],life:[.3,.6],spd:[1,3],up:[.5,2],add:0,a:.5});sfx('anvil',P,.6);
- fx.play(8,k=>{if(G.level!==L)return;const age=G.time-t0,y=H(x,z),up=Math.min(1,age*4)*Math.min(1,(8-age)*4),f=G.nearest(x,z,11);if(f?.awake)ang+=clamp(angDiff(angTo({x,z},f),ang),-.12,.12);kick=Math.max(0,kick-.12);const dx=Math.sin(ang),dz=Math.cos(ang),h=.95*up;
-  for(let i=0;i<3;i++){const b=ang+i/3*TAU+.5;fx.put('mt_link','metal',x+Math.sin(b)*.26,y+.4*up,z+Math.cos(b)*.26,.5,1.5*up,.5,Math.cos(b)*.5,0,-Math.sin(b)*.5,0,.2,0)}
-  fx.put('mt_link','mgold',x+dx*(.25-kick*.3),y+h,z+dz*(.25-kick*.3),1,1,2.6,0,ang,0,0,.3,kick);if(kick>.4)fx.im(x+dx*.9,y+h,z+dz*.9,.9*kick,TEX.star2,0xffd890,1,2);
-  if(age>next&&f?.awake){next=age+.5;kick=1;shoot({x:x+dx*.8,z:z+dz*.8,y:h+.1,ang,spd:24,r:.35,life:.8,homing:3,el:'fire',team:'p',tgt:f,fx:{s:.5,light:0},hit:{...best(),m:.9,el:'phys',tags:['proj'],proc:1,kb:1}});sfx('bow',{x,z},.4)}})};
+/* the Tinker's stove, for heroes of any class */
+const oldGun=P=>{const x=castCtx(P,SK.spitkettle),a=P.ang+R(1.6,2.6)*(chance(.5)?1:-1),q=safeSpot(P.x+Math.sin(a)*1.7,P.z+Math.cos(a)*1.7);x.pow=1/skM('spitkettle');sfx('anvil',P,.6);kettle(x,q,{k:.9/SK.spitkettle.m,life:8,ang:P.ang})};
 /* ===== rules in plain data (rules.js): clusters g_*, names of nameless stars m_*, pairs of notables l_*, blessings c_* ===== */
 const dst=f=>Math.hypot(f.x-G.P.x,f.z-G.P.z)-f.r;
 const VSF={burn:f=>has(f,'burn'),chill:f=>has(f,'chill')||has(f,'freeze'),shock:f=>has(f,'shock'),poison:f=>has(f,'poison'),bleed:f=>has(f,'bleed'),slow:f=>has(f,'slow'),weak:f=>has(f,'weak'),stun:f=>f.stun>0||has(f,'freeze')||f.broken,low:f=>f.hp<f.maxHp*.35,full:f=>f.hp>=f.maxHp*.999,big,far:f=>dst(f)>6,near:f=>dst(f)<3};
