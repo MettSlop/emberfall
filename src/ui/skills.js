@@ -1,11 +1,11 @@
-// Skills screen: four skills and the passives you carry on top, below them the six paths as small trees where every skill is bought with points. Rules: data/skills.js, data/passives.js, data/souls.js.
+// Skills screen: four skills and the passives you carry on top, below them the three callings of the class as small trees where every skill is bought with points. Rules: data/callings.js, data/passives.js, data/souls.js.
 import {h,icon} from './dom.js';
 import {SCREENS,sheet,btn,ask,refreshGold} from './kit.js';
 import {S,save} from '../core/state.js';
 import {G} from '../sim/game.js';
-import {SK,skBase,skLv,skillText} from '../sim/skills.js';
+import {SK,skBase,skLv,skillText,baseFor} from '../sim/skills.js';
 import {incOf} from '../sim/stats.js';
-import {PATHS,pathSkills,learnCost,learnBar,canLearn,buySkill} from '../data/skills.js';
+import {PATHS,callings,pathSkills,classSkills,lvOf,learnCost,learnBar,canLearn,buySkill,setCalling,spent,unlearn} from '../data/callings.js';
 import {PSK,PMAX,pslotN,pcost,rankPassive,slotPassive,passiveHint} from '../data/passives.js';
 import {SOULS,soulOf} from '../data/souls.js';
 import {POWER,powerOf} from '../data/powers.js';
@@ -14,15 +14,19 @@ import {sfx} from '../core/audio.js';
 const TAGN={spell:'Spell',attack:'Attack',melee:'Melee',proj:'Projectile',area:'Area',chain:'Chain',trap:'Trap'},ELN={fire:'Fire',frost:'Frost',shadow:'Shadow',storm:'Storm',poison:'Poison',phys:'Physical'};
 const rmax=10;
 /* damage of one hit of a skill at a rank, without critical hits */
-export function skillDmg(sk,k,lv){const s=G.P.s,b=sk.ally?s.spellB*1.15*(1+((s.minion||0)+(s.dmg||0)*.5)/100):(sk.tags.includes('spell')?s.spellB:s.weapon)*(1+incOf(s,sk.el,sk.tags)/100);return b*sk.m*k*(1+.11*(lv-1))*s.moreD}
+export function skillDmg(sk,k,lv){const s=G.P.s,B=baseFor(s,sk.tags),b=sk.ally?s.spellB*1.15*(1+((s.minion||0)+(s.dmg||0)*.5)/100):(B.base||(sk.tags.includes('spell')?s.spellB:s.weapon))*(1+incOf(s,sk.el,B.tags||sk.tags)/100);return b*sk.m*k*(1+.11*(lv-1))*s.moreD}
 const disc=(sk,c='')=>h('span.disc.e-'+sk.el+(sk.ult?'.ult':'')+(c?'.'+c:''),icon(sk.icon));
 const pips=(n,max=rmax)=>h('span.rpips.n'+max,Array.from({length:max},(_,i)=>h('i'+(i<n?'.on':'')+(max===rmax&&(i===4||i===9)?'.k':''))));
 const evos=sk=>[[5,sk.evo5],[10,sk.evo10]];
 const evOpen=sk=>evos(sk).some(([r,l])=>skBase(sk.id)>=r&&l&&!l.some(e=>S.skills[sk.id].ev.includes(e.id)));
 const canUp=sk=>S.spts>0&&skBase(sk.id)>0&&skBase(sk.id)<rmax;
 let tab=null;
-SCREENS.skills={n:'Skills',icon:'spell-book',order:2,tab:true,badge:()=>Object.values(SK).some(k=>S.skills[k.id]&&evOpen(k))||S.spts>0&&(Object.keys(S.skills).some(id=>SK[id]&&skBase(id)<rmax)||Object.values(SK).some(k=>k.path&&canLearn(k))),
- open(b){tab=tab||S.path||'flame';const top=h('div.load'),tabs=h('div.paths'),list=h('div.plist');const T=[...Object.keys(PATHS),'passive'];
+/* choose one of the three callings of the class. note: a line above the choice */
+export const chooseCalling=note=>new Promise(r=>{let k=S.path;const w=h('div.agn'),up=()=>{const p=PATHS[k],q=SK[p.sk[0]];w.replaceChildren(h('p.fl',p.t),h('p.askt',p.d),h('div.cfirst.e-'+q.el,disc(q),h('span',h('b',q.n),h('small',q.s+'. Yours from the start.'))))};up();
+ const e=h('div.tl',callings().map(id=>{const p=PATHS[id];return h('button.e-'+p.el+(id===k?'.on':''),{style:{'--tc':'var(--e)'},tap:ev=>{e.querySelectorAll('button').forEach(b=>b.classList.remove('on'));ev.currentTarget.classList.add('on');sfx('click');k=id;up()}},icon(p.icon),h('span',p.n))}));
+ const c=sheet(h('h2.ctr','Choose your calling'),h('p.dimp.ctr',note||'You can learn from all three. The skills of your own calling cost one point less.'),e,w,h('div.row',btn('This one',()=>c())),{cls:'tall',onClose:()=>{setCalling(k);r()}})});
+SCREENS.skills={n:'Skills',icon:'spell-book',order:2,tab:true,badge:()=>Object.values(SK).some(k=>S.skills[k.id]&&evOpen(k))||S.spts>0&&(Object.keys(S.skills).some(id=>SK[id]&&skBase(id)<rmax)||classSkills().some(canLearn)),
+ open(b){const top=h('div.load'),tabs=h('div.paths'),list=h('div.plist');const T=[...callings(),'passive'];if(!T.includes(tab))tab=S.path;
   const foot=()=>{list.scrollTop=tab==='passive'?0:9999};                    // a path starts at its roots
   const redraw=()=>{drawTop();drawTabs();drawList();refreshGold()};
   const drawTop=()=>top.replaceChildren(h('button.cpw',{tap:powerSheet},h('span.disc.e-fire',icon(powerOf().icon)),h('span',h('b',powerOf().n),h('small',powerOf().s)),icon('plain-arrow','go')),
@@ -33,12 +37,12 @@ SCREENS.skills={n:'Skills',icon:'spell-book',order:2,tab:true,badge:()=>Object.v
   const go=(k,d)=>{const a=T.indexOf(tab),z=T.indexOf(k);if(a===z)return;tab=k;sfx('tab');drawTabs();drawList();foot();list.classList.remove('l','r');void list.offsetWidth;list.classList.add(z>a?'l':'r')};
   /* a path as a tree: two ways in at the bottom, the ultimate on top. The diamonds beside a skill are its evolutions, left for rank 5, right for rank 10 */
   const ROW={1:[25,3],2:[75,3],5:[50,2],11:[50,1],20:[50,0]},Yy=r=>50+r*126;
-  const drawList=()=>{if(tab==='passive')return drawPassives();const p=PATHS[tab],own=tab===S.path,l=pathSkills(tab),at=k=>ROW[k.lvl],kn=k=>!!S.skills[k.id];
-   const ln=(a,b)=>{const [x0,r0]=at(a),[x1,r1]=at(b),y0=Yy(r0),y1=Yy(r1);return`<path d="M${x0} ${y0}C${x0} ${(y0+y1)/2} ${x1} ${(y0+y1)/2} ${x1} ${y1}" class="${kn(a)?kn(b)?'on':'hot':''}"/>`},by=n=>l.find(k=>k.lvl===n),pairs=[[1,5],[2,5],[5,11],[11,20]].map(q=>q.map(by)).filter(q=>q[0]&&q[1]);
+  const drawList=()=>{if(tab==='passive')return drawPassives();const p=PATHS[tab],own=tab===S.path,l=pathSkills(tab),at=k=>ROW[lvOf(k.id)],kn=k=>!!S.skills[k.id];
+   const ln=(a,b)=>{const [x0,r0]=at(a),[x1,r1]=at(b),y0=Yy(r0),y1=Yy(r1);return`<path d="M${x0} ${y0}C${x0} ${(y0+y1)/2} ${x1} ${(y0+y1)/2} ${x1} ${y1}" class="${kn(a)?kn(b)?'on':'hot':''}"/>`},by=n=>l.find(k=>lvOf(k.id)===n),pairs=[[1,5],[2,5],[5,11],[11,20]].map(q=>q.map(by)).filter(q=>q[0]&&q[1]);
    const node=k=>{const lv=skBase(k.id),[x,r]=at(k),bar=lv?'':learnBar(k),c=learnCost(k),ok=!lv&&canLearn(k),ev=S.skills[k.id]?.ev||[];
     const gems=(i,rk,side)=>(i||[]).length?h('span.gems.'+side,i.map(e=>h('i'+(ev.includes(e.id)?'.on':lv>=rk&&!i.some(q=>ev.includes(q.id))?'.open':'')))):'';
     return h('button.pn'+(lv?'.kn':ok?'.ok':bar?'.shut':'.poor')+(k.ult?'.u':''),{style:{left:x+'%',top:Yy(r)+'px'},'aria-label':k.n,tap:()=>skillSheet(k)},h('span.pdisc',gems(k.evo5,5,'lf'),disc(k,lv?S.slots.includes(k.id)?'in':'':ok?'':'off'),gems(k.evo10,10,'rt'),lv?h('b.lv',lv):''),h('b.nm',k.n),h('em',lv?evOpen(k)?'Choose an evolution':canUp(k)?'Rank up':'':bar||c+(c>1?' points':' point')))};
-   list.className='plist e-'+p.el;list.replaceChildren(h('div.ph',h('h2',p.n),h('p',own?'Your path, one point cheaper. '+p.d:p.d)),h('div.pmap',{style:{height:Yy(3)+86+'px'}},h('span.bgi',icon(p.icon)),h('span.lns',{html:`<svg viewBox="0 0 100 ${Yy(3)+86}" preserveAspectRatio="none">${pairs.map(q=>ln(...q)).join('')}</svg>`}),...l.map(node)))};
+   list.className='plist e-'+p.el;list.replaceChildren(h('div.ph',h('h2',p.n),h('p',p.d+(own?' Your calling, one point cheaper.':''))),h('div.pmap',{style:{height:Yy(3)+86+'px'}},h('span.bgi',icon(p.icon)),h('span.lns',{html:`<svg viewBox="0 0 100 ${Yy(3)+86}" preserveAspectRatio="none">${pairs.map(q=>ln(...q)).join('')}</svg>`}),...l.map(node)))};
   const drawPassives=()=>{const all=Object.values(PSK),kn=all.filter(p=>S.psk[p.id]),un=all.filter(p=>!S.psk[p.id]).map(p=>[p,passiveHint(p)]).sort((a,b)=>b[1].k-a[1].k);const so=SOULS.map((q,i)=>[i,soulOf(i)]);
    const row=(p,x)=>h('button.skr.skpr'+(S.psk[p.id]?'':'.sklock'),{tap:()=>passiveSheet(p)},h('span.psl.big'+(S.pslots.includes(p.id)?'.in':''),icon(p.icon)),h('span.tx',h('b',p.n),x));
    list.className='plist e-soul';list.replaceChildren(h('div.ph',h('h2','Passives'),h('p','Rules you carry. Most are taken from the foes you devour.')),...kn.map(p=>row(p,[h('span.s',p.d(S.psk[p.id])),h('span.rk',pips(S.psk[p.id],PMAX),h('em',S.pslots.includes(p.id)?'Carried':'Rank '+S.psk[p.id]))])),
@@ -63,7 +67,7 @@ SCREENS.skills={n:'Skills',icon:'spell-book',order:2,tab:true,badge:()=>Object.v
     box.replaceChildren(h('div.sh',h('span.psl.xl'+(i>=0?'.in':''),icon(p.icon)),h('div',h('h2',p.n),h('p.ty',r?i>=0?'Carried':'Known, not carried':'Passive, not known yet'),r?h('span.rk',pips(r,PMAX),h('em','Rank '+r)):'')),h('p.dsc',p.d(r||1)),r&&r<PMAX?h("p.nx",h("b",`Rank ${r+1}, ${pcost(r)} points: `),p.d(r+1)):'',H?h('div.hint',h('b',H.t),H.of>1?h('span.gauge',{style:{'--k':H.k}},h('i'),h('em',H.n+' / '+H.of)):''):'',
      r?h('div.put',h('span','Slot'),Array.from({length:pslotN()},(_,j)=>{const q=PSK[S.pslots[j]];return h('button.ms'+(i===j?'.on':''),{'aria-label':'Passive slot '+(j+1),tap:()=>{slotPassive(p.id,j);sfx('equip');draw();redraw()}},h('span.psl'+(q?'':'.none'),q?icon(q.icon):h('b',j+1)))})):'',
      h('div.row.stick',i>=0?btn('Put away',()=>{slotPassive(null,i);c()},'ghost'):btn('Close',()=>c(),'ghost'),r&&r<PMAX?h('button.btn'+(S.spts>=pcost(r)?'':'.off'),{tap:()=>{if(rankPassive(p.id)){sfx('skillUp');draw();redraw();box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop')}}},`Rank up (${pcost(r)})`):i>=0?btn('Close',()=>c()):''))};draw();c=sheet(box,{cls:'tall.skh',onClose:redraw})};
-  const resetAll=async()=>{const n=Object.values(S.skills).reduce((a,k)=>a+k.lv-1,0)+Object.values(S.psk).reduce((a,r)=>a+(r>1?2:0)+(r>2?3:0),0),g=30+S.lv*12;if(!n)return emit('toast','No points spent yet');if(S.gold<g)return emit('toast',`That costs ${g} gold`);if(await ask(`Take back ${n} skill points for ${g} gold? Every skill returns to rank 1.`,{yes:'Take back',no:'Keep'})){for(const k of Object.values(S.skills)){k.lv=1;k.ev=[]}for(const k in S.psk)S.psk[k]=1;S.spts+=n;S.gold-=g;sfx('coin');G.P.recalc();changed()}};
+  const resetAll=async()=>{const n=spent()+Object.values(S.psk).reduce((a,r)=>a+(r>1?2:0)+(r>2?3:0),0),g=30+S.lv*12;if(!n)return emit('toast','No points spent yet');if(S.gold<g)return emit('toast',`That costs ${g} gold`);if(await ask(`Take back ${n} skill points for ${g} gold? You keep only the first skill of your calling, and may choose another calling.`,{yes:'Take back',no:'Keep'})){const m=n-spent();unlearn();for(const k in S.psk)S.psk[k]=1;S.spts+=m;S.gold-=g;sfx('coin');G.P.recalc();changed();await chooseCalling();tab=S.path;G.P.recalc();changed();foot()}};
   /* swipe between paths */
   let sx=null,sy=0;list.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});const end=e=>{if(sx===null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>56&&Math.abs(dy)<44){const i=T.indexOf(tab)+(dx<0?1:-1);if(T[i])go(T[i]);const st=ev=>{ev.stopPropagation();ev.preventDefault()};list.addEventListener('click',st,{capture:true,once:true});setTimeout(()=>list.removeEventListener('click',st,true),60)}};list.addEventListener('pointerup',end);list.addEventListener('pointercancel',()=>sx=null);
   b.append(top,tabs,list);redraw();requestAnimationFrame(foot);return{}}};

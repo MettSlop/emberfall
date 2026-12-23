@@ -5,6 +5,7 @@ import {S,save} from '../core/state.js';
 import {gainXp} from './player.js';
 import {xpNeed,addSource} from './stats.js';
 import {SK,learn} from './skills.js';
+import {classSkills} from '../data/callings.js';
 import {genItem,equip,itemVal,BAG} from './loot.js';
 import {addStatus,hit,area,zone} from './combat.js';
 import {ONAREA,addThing,rmThing,prop,ENC,elite} from './area.js';
@@ -23,8 +24,6 @@ const sg=n=>(n>0?'+':'')+n, AN={str:'Strength',int:'Intellect',agi:'Agility',vit
 const re=()=>{if(G.P){G.P.recalc()}};
 /* attribute checks scale with the region: a build that cares about the attribute passes without special gear */
 const NEED=[9,14,20,26,33,40];
-/* the starting skill of each path */
-const FIRST={flame:'fireball',frost:'frostlance',shadow:'shadowstep'}, PATHN={flame:'Flame',frost:'Frost',shadow:'Shadow'};
 export const SG={
  tier:()=>G.area&&G.area.r>=0?Math.min(5,G.area.r):Math.min(5,S.cleared),
  flag:(n,v=1)=>{S.flags[n]=v}, has:n=>S.flags[n]||0, seen:n=>S.seen['n_'+n]||0,
@@ -51,11 +50,10 @@ export const SG={
  lv:()=>Math.max(S.lv,G.area?.lv||1),
  upgrade:()=>{const l=Object.values(S.gear).filter(i=>i&&(i.up||0)<10);if(!l.length)return'';const it=pick(l);it.up=(it.up||0)+1;re();gain(it.n+' is now +'+it.up,'thor-hammer');return it.n},
  learn:id=>{const k=SK[id];if(!k)return SG.spts(1);if(S.skills[id])return SG.spts(1);learn(id);gain('New skill: '+k.n,'book-aura');emit('skills');return k.n},
- learnRandom:el=>{const l=Object.values(SK).filter(k=>!S.skills[k.id]&&k.src!=='comp'&&k.src!=='soul'&&k.src!=='form'&&(!el||k.el===el));return l.length?SG.learn(pick(l).id):SG.spts(1)},
+ learnRandom:el=>{const q=classSkills().filter(k=>!S.skills[k.id]&&!k.ult),e=q.filter(k=>k.el===el),l=e.length?e:q;return l.length?SG.learn(pick(l).id):SG.spts(1)},
  /* a companion joins. The companion module listens to 'recruit' */
  recruit:id=>{if(S.comps[id])return;S.flags['comp_'+id]=1;emit('recruit',id);if(!S.comps[id])S.comps[id]=1;if(!S.comp)S.comp=id;gain(person(id).n+' joins you','shaking-hands')},
  origin:id=>{S.origin=id;S.flags.originPicked=1;const base={soldier:'sword1',scholar:'staff1',thief:'dagger1',ember:'talon0'}[id];if(S.gear.weapon?.starter||!S.gear.weapon||S.lv<2){const b=BASE[base]?base:'sword1';const it=genItem({base:b,rar:1,lv:Math.max(1,S.lv)});it.starter=1;it.nw=0;if(!S.gear.weapon||S.lv<2)S.gear.weapon=it;if(G.P){G.P.recalc();G.P.dress()}emit('gear');gain(it.n,'swap-bag')}re()},
- setPath:id=>{S.path=id;S.flags.pathPicked=1;const f=FIRST[id];if(SK[f]&&!S.skills[f]){learn(f);gain('New skill: '+SK[f].n,'book-aura');emit('skills')}else if(!SK[f])SG.spts(1);re()},
  bossMod:(m,r=SG.tier())=>{const k='bm'+r;S.flags[k]={...(S.flags[k]||{}),...m}},
  boon:id=>{if(S.flags['boon_'+id])return;S.flags['boon_'+id]=1;const b=BOON[id];re();gain(b.n+': '+b.d,b.icon,'boon')},
  unboon:id=>{delete S.flags['boon_'+id];re()},

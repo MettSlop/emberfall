@@ -22,7 +22,7 @@ export const tone=(c,g=.5,k=1.25)=>{const q=rgb(c);return{key:'tn'+c.toString(16
 const lathe=(pts,n,col)=>{let g=new T.LatheGeometry(pts.map(p=>new T.Vector2(p[0],p[1])),n).toNonIndexed();g.computeVertexNormals();const p=g.attributes.position,c=new Float32Array(p.count*4);for(let i=0;i<p.count;i++){const q=col(p.getY(i),i);c.set(q,i*4)}g.setAttribute('color',new T.BufferAttribute(c,4));return g};
 const mix=(a,b,k)=>[0,1,2,3].map(i=>a[i]+(b[i]-a[i])*clamp(k,0,1));
 /* drawn with the living materials of gfx/spells3d.js: [model, material, width]; * = three variants */
-const V3={ice:['ic_clus*','ice',.95],thorn:['ic_clus*','jade',.8],blade3:['mt_blade','mblood',1]};
+const V3={ice:['ic_clus*','ice',.95],thorn:['ic_clus*','jade',.8],blade3:['mt_blade','mblood',1],peak:['rk_peak*','rock',1.25]};
 const SHAPE={ // unit height, standing on y=0
  ice:()=>lathe([[.3,0],[.5,.26],[.34,.66],[0,1]],5,y=>mix([.2,.46,.72,.1],[.82,.95,1,.42],y*1.1)),
  thorn:()=>lathe([[.42,0],[.3,.3],[.16,.66],[0,1]],5,y=>mix([.2,.13,.12,0],[.62,.3,.2,.12],y)),

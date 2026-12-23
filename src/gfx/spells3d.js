@@ -37,8 +37,8 @@ const ICE={v:HEAD+`void main(){vC=color;vI=iv;vec3 p=position;vP=p;vF=vec3(0.);`
 const ROCK={v:HEAD+`void main(){vC=color;vI=iv;vec3 p=position;vP=p;vF=vec3(0.);`+TAIL,
  f:`uniform float uTime;uniform vec3 c0,c1,c2,c3;varying vec3 vP,vN,vW;varying vec4 vC,vI;${N3}
  float hh(vec3 p){return n3(p*4.)*.62+n3(p*10.)*.38;}
- void main(){float s=vI.y*17.;vec3 q=vP+s;float h0=hh(q);if(vI.x>0.&&h0<vI.x*1.05)discard;vec3 dx=dFdx(vW),dy=dFdy(vW);float hx=dFdx(h0),hy=dFdy(h0);vec3 N=normalize(vN),r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);N=normalize(abs(det)*N-sign(det)*(hx*r1+hy*r2)*.15);
- vec3 V=normalize(cameraPosition-vW),L=normalize(vec3(.35,.8,.45));vec3 al=pow(vC.rgb,vec3(2.2));al*=.75+.5*h0;float ao=smoothstep(.15,.6,h0);
+ void main(){float s=vI.y*17.;vec3 q=vP+s;float h0=hh(q);if(vI.x>0.&&h0<vI.x*1.05)discard;vec3 dx=dFdx(vW),dy=dFdy(vW);float hx=dFdx(h0),hy=dFdy(h0);vec3 N=normalize(vN),r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);N=normalize(abs(det)*N-sign(det)*(hx*r1+hy*r2)*.15+N*1e-7);
+ vec3 V=normalize(cameraPosition-vW),L=normalize(vec3(.35,.8,.45));vec3 al=pow(max(vC.rgb,0.),vec3(2.2));al*=.75+.5*h0;float ao=smoothstep(.15,.6,h0);
  vec3 c=al*(c2*(.5+.5*N.y)+vec3(1.,.92,.85)*1.5*clamp(dot(N,L),0.,1.))*(.75+.25*ao)*(1.-vC.a*.9);
  float pu=.72+.28*sin(uTime*5.+n3(vP*2.+uTime*.7)*9.);float g=vC.a*smoothstep(.12,.7,vC.a+(h0-.5)*.5);c+=mix(c1,c0,smoothstep(.62,1.,g))*g*g*3.4*pu;
  float fr=pow(1.-clamp(dot(N,V),0.,1.),2.);c+=mix(c1,c0,vI.z*.5)*vI.z*(.5*fr+1.1*smoothstep(.1,1.,-N.y+.35*(h0-.5)*2.))*2.2;if(vI.x>0.)c+=c1*2.*smoothstep(vI.x*1.05+.08,vI.x*1.05,h0);gl_FragColor=vec4(c,1.);}`,opt:{}};
@@ -49,9 +49,9 @@ const SHELL={v:FLAME.v,f:`uniform float uTime,uFq,uK;uniform vec3 c0,c1,c2,c3;va
 const METAL={v:HEAD+`void main(){vC=color;vI=iv;vec3 p=position;vP=p;vF=vec3(0.);`+TAIL,
  f:`uniform float uTime,uK;uniform vec3 c0,c1,c2,c3;varying vec3 vP,vN,vW;varying vec4 vC,vI;${N3}
  void main(){float s=vI.y*17.;float g0=n3(vP*5.+s)*.6+n3(vP*13.+s)*.4;if(vI.x>0.&&g0<vI.x*1.08)discard;
- vec3 N=normalize(vN),V=normalize(cameraPosition-vW);vec3 dx=dFdx(vW),dy=dFdy(vW);float hx=dFdx(g0),hy=dFdy(g0);vec3 r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);N=normalize(abs(det)*N-sign(det)*(hx*r1+hy*r2)*.035);
+ vec3 N=normalize(vN),V=normalize(cameraPosition-vW);vec3 dx=dFdx(vW),dy=dFdy(vW);float hx=dFdx(g0),hy=dFdy(g0);vec3 r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);N=normalize(abs(det)*N-sign(det)*(hx*r1+hy*r2)*.035+N*1e-7);
  vec3 L=normalize(vec3(.35,.8,.45)),H=normalize(L+V),r=reflect(-V,N);float nv=clamp(dot(N,V),0.,1.),fr=pow(1.-nv,3.),df=clamp(dot(N,L),0.,1.);
- vec3 al=pow(vC.rgb,vec3(1.9));vec3 env=mix(c2,c1,smoothstep(-.35,.6,r.y+(g0-.5)*.15));env+=c1*smoothstep(.72,.95,sin(r.x*4.+r.y*2.5+1.)*.5+.5)*.35;
+ vec3 al=pow(max(vC.rgb,0.),vec3(1.9));vec3 env=mix(c2,c1,smoothstep(-.35,.6,r.y+(g0-.5)*.15));env+=c1*smoothstep(.72,.95,sin(r.x*4.+r.y*2.5+1.)*.5+.5)*.35;
  float gl=vC.a;vec3 c=al*(.26+.8*df)*(.55+.7*g0);c+=env*mix(al*1.8,vec3(.8),.06+fr*.5)*uK*(.4+.7*g0);c+=vec3(1.,.95,.88)*pow(clamp(dot(N,H),0.,1.),mix(14.,60.,uK))*(.15+.9*uK);c*=1.-gl*.85;
  float pu=.8+.2*sin(uTime*4.+vP.y*3.+s);c+=vC.rgb*vC.rgb*gl*gl*2.7*pu*(.65+.6*nv);c+=c0*(fr*.95+vI.z*(.25+fr));
  if(vI.x>0.)c+=c0*3.*smoothstep(vI.x*1.08+.1,vI.x*1.08,g0);gl_FragColor=vec4(c,1.);}`,opt:{}};
@@ -68,11 +68,12 @@ const BOLT={v:HEAD+`void main(){vC=color;vI=iv;vec3 p=position;vP=p;vF=vec3(0.);
  void main(){float ndv=abs(dot(normalize(vN),normalize(cameraPosition-vW)));float f=n3(vP*vec3(9.,22.,9.)+vI.y*31.+uTime*24.);float a=(1.-vI.x)*(1.-vC.r*vI.x*1.5);if(vC.r+f*.5>1.55-vI.x*1.5)discard;float core=smoothstep(.45,.95,ndv);gl_FragColor=vec4((mix(c1,c0,core)*(.35+1.5*core*ndv))*uK*a*(.75+.5*f),core*a*.5);}`,opt:{transparent:true,depthWrite:false,side:T.DoubleSide}};
 const C=(...h)=>h.map(c=>new T.Color(c));
 const MAT={
- metal:{s:METAL,c:C(0x6a5a50,0x6f84b0,0x4a2410,0),k:.5},mshadow:{s:METAL,c:C(0x9a4dff,0x6a58c0,0x240c40,0),k:.5},mblood:{s:METAL,c:C(0xff3a24,0x806a78,0x5a1006,0),k:.5},mstorm:{s:METAL,c:C(0xffd84a,0x7a86b0,0x4a3410,0),k:.45},
+ metal:{s:METAL,c:C(0x6a5a50,0x6f84b0,0x4a2410,0),k:.5},mshadow:{s:METAL,c:C(0x9a4dff,0x6a58c0,0x240c40,0),k:.5},mblood:{s:METAL,c:C(0xff3a24,0x806a78,0x5a1006,0),k:.5},mgold:{s:METAL,c:C(0xffb84a,0xa08c70,0x4a2c08,0),k:.5},mfire:{s:METAL,c:C(0xff6a1a,0x9a7468,0x4a1404,0),k:.5},mstorm:{s:METAL,c:C(0xffd84a,0x7a86b0,0x4a3410,0),k:.45},
  flora:{s:METAL,c:C(0x9be04a,0x6f9a5a,0x1c2a0c,0),k:.26},goo:{s:WET,c:C(0xf6ffd0,0x7ed622,0x173f0a,0x9bff3a),amp:.16},gore:{s:WET,c:C(0xffd8d0,0xc4101a,0x33020a,0xff2a1a),amp:.12},
  bolt:{s:BOLT,c:C(0xfff4c4,0xffa814,0,0),k:1.25},bolt_dark:{s:BOLT,c:C(0xf4e6ff,0x7a2aff,0,0),k:1.4},bolt_frost:{s:BOLT,c:C(0xffffff,0x3a9cff,0,0),k:1.3},bolt_poison:{s:BOLT,c:C(0xf4ffd8,0x5fc22a,0,0),k:1.2},bolt_red:{s:BOLT,c:C(0xffe8e0,0xff2a18,0,0),k:1.4},
  rune:{s:ROCK,c:C(0xfffbd0,0xffb81a,0x4a4a6a,0)},amber:{s:ICE,c:C(0xfff6c4,0xf0a81a,0x5a2c02,0xffd84a)},jade:{s:ICE,c:C(0xe8ffc0,0x5a9a2a,0x12240a,0x8ad040)},
  cloud:{s:FLAME,c:C(0xfff2b0,0x4c5490,0x272a50,0x10111f),k:.8,amp:.16,fq:1.5,al:.8},fog:{s:FLAME,c:C(0xd8ff8a,0x6fae2a,0x2c5a18,0x0c1c08),k:.62,amp:.3,fq:1.6,al:.5},
+ soul:{s:FLAME,c:C(0xfff0e0,0xd29aff,0x7a3ad0,0x1a0a2a),k:1.05,amp:.13,fq:2.4},smoke:{s:FLAME,c:C(0xe6def0,0x9a94a8,0x5c5668,0x2c2834),k:.62,amp:.32,fq:1.15,al:.96},ash:{s:FLAME,c:C(0xffb070,0x8a7470,0x4c3c42,0x1a1216),k:.75,amp:.34,fq:2,al:.75},
  fire:{s:FLAME,c:C(0xfff0b0,0xff8a1e,0xd42a04,0x1c0906),k:1.15,amp:.34,fq:2.1},blue:{s:FLAME,c:C(0xf4fbff,0x5aa8ff,0x1c3cd8,0x070a20),k:1.15,amp:.34,fq:2.1},
  dark:{s:FLAME,c:C(0x0a0216,0x9a4dff,0x2a0a5c,0x08020f),k:.85,amp:.42,fq:1.9,inv:1},poison:{s:FLAME,c:C(0xe8ff9a,0x7fd22a,0x1f6a16,0x08140a),k:.95,amp:.3,fq:2.0,inv:.3,al:.72},
  blood:{s:FLAME,c:C(0xff7a5a,0xc81420,0x5a0410,0x140206),k:1,amp:.28,fq:2.1,inv:.3},storm:{s:FLAME,c:C(0xffffff,0xffe25a,0xc07a10,0x181004),k:1.05,amp:.5,fq:2.6},void:{s:FLAME,c:C(0x07020e,0x05010a,0x020005,0),k:1,amp:.1,fq:1.5,al:1.06,ord:8.5},
@@ -80,7 +81,7 @@ const MAT={
  rock:{s:ROCK,c:C(0xffe08a,0xff5a10,0x4a4a6a,0)},shell_fire:{s:SHELL,c:C(0xffe6a8,0xff6a1a,0,0),k:.3,amp:.1,fq:2.2},shell_ice:{s:SHELL,c:C(0xf0fcff,0x58c4ff,0,0),k:1.1,amp:.04,fq:2.4},
  shell_dark:{s:SHELL,c:C(0xf0dcff,0x8a3dff,0,0),k:1.2,amp:.16,fq:2},shell_storm:{s:SHELL,c:C(0xffffff,0xffe04a,0,0),k:1.1,amp:.12,fq:3},shell_poison:{s:SHELL,c:C(0xe8ff9a,0x6fd23a,0,0),k:.9,amp:.12,fq:2},shell_dust:{s:SHELL,c:C(0xffe9c9,0xb89a7a,0,0),k:.6,amp:.1,fq:2}};
 /* which way a flame flows: down the tail, outwards, or up */
-const DIR3={fx_comet:[0,0,-1],gl_cres:[0,0,-1],sh_vortex:[0,0,0],gl_splat:[0,0,0],fx_blast:[0,0,0],ball:[0,0,0],fx_cone:[0,0,1]};
+const DIR3={fx_comet:[0,0,-1],gh_soul:[0,0,-1],gl_cres:[0,0,-1],sh_vortex:[0,0,0],gl_splat:[0,0,0],fx_blast:[0,0,0],ball:[0,0,0],fx_cone:[0,0,1]};
 /* ---- shapes made in code ---- */
 const own={};const data=(g,f)=>{const p=g.attributes.position,c=new Float32Array(p.count*4);for(let i=0;i<p.count;i++)c.set(f(p.getX(i),p.getY(i),p.getZ(i)),i*4);g.setAttribute('color',new T.BufferAttribute(c,4));return g};
 const CODE={ball:()=>data(new T.IcosahedronGeometry(1,12),()=>[.35,0,0,1]),dome:()=>data(new T.SphereGeometry(1,40,14,0,TAU,0,Math.PI/2),(x,y)=>[clamp(y*3,0,1),0,0,1]),
@@ -88,7 +89,7 @@ const CODE={ball:()=>data(new T.IcosahedronGeometry(1,12),()=>[.35,0,0,1]),dome:
 const shapeOf=n=>own[n]||(own[n]=CODE[n]?CODE[n]():hasMesh(n)?geo(n):null);
 /* ---- batches ---- */
 const B=new Map(),MX=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(0,0,0,'YXZ'),P0=new T.Vector3(),S0=new T.Vector3();
-function make(k,sh,mt){const g0=shapeOf(sh);if(!g0)return null;const M=MAT[mt],max=/lick|chip|shard|slab|clus|link/.test(sh)?96:/bolt|hand|blade|fang|shroom/.test(sh)?48:16,g=new T.InstancedBufferGeometry();for(const a of['position','normal','color'])g.setAttribute(a,g0.attributes[a]);g.setIndex(g0.index);
+function make(k,sh,mt){const g0=shapeOf(sh);if(!g0)return null;const M=MAT[mt],max=/lick|chip|shard|slab|clus|link|arrow|knife|peak|caltrop/.test(sh)?96:/bolt|hand|blade|fang|shroom|soul/.test(sh)?48:16,g=new T.InstancedBufferGeometry();for(const a of['position','normal','color'])g.setAttribute(a,g0.attributes[a]);g.setIndex(g0.index);
  const A={};for(const n of['m0','m1','m2','iv']){const a=new T.InstancedBufferAttribute(new Float32Array(max*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute(n,a);A[n]=a}g.instanceCount=0;
  const u={uTime:U.uTime,c0:{value:M.c[0]},c1:{value:M.c[1]},c2:{value:M.c[2]},c3:{value:M.c[3]},uK:{value:M.k||1},uAmp:{value:M.amp||0},uFq:{value:M.fq||2},uInv:{value:M.inv||0},uA:{value:M.al||1},uD:{value:new T.Vector3(...(DIR3[sh]||[0,1,0]))}};
  const m=new T.Mesh(g,new T.ShaderMaterial({vertexShader:M.s.v,fragmentShader:M.s.f,uniforms:u,...M.s.opt,...(M.s.opt.transparent?{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}:{})}));m.frustumCulled=false;m.renderOrder=M.ord||M.s===SHELL?M.ord||9:M.s===BOLT?10:M.s===FLAME?8:0;stage.scene.add(m);

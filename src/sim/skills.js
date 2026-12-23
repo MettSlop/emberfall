@@ -12,13 +12,15 @@ export const skill=o=>SK[o.id]={castT:.42,rng:9,m:1,cd:4,mp:12,tags:['spell'],el
 export const skBase=id=>SK[id]?.src==='form'?Math.min(10,1+(S.lv/4|0)):S.skills[id]?.lv||0;
 export const skLv=id=>{const l=skBase(id),s=G.P?.s;return l&&s?l+Math.floor((s.skRank||0)+(s['rk_'+SK[id]?.el]||0)):l};
 export const skM=id=>1+.11*(skLv(id)-1);
+/* only a Scholar lives by spell power alone: in every other hand a spell uses weapon damage when that is the better of the two */
+export const baseFor=(s,tags)=>S.origin!=='scholar'&&tags.includes('spell')&&s.weapon*(100+(s.attack||0))>s.spellB*(100+(s.spell||0))?{base:s.weapon,tags:tags.map(t=>t==='spell'?'attack':t)}:{};
 /* the context every cast gets */
 export function castCtx(P,sk){const x={P,sk,s:P.s,lv:skLv(sk.id)||1,ev:id=>(S.skills[sk.id]?.ev||[]).includes(id),
   aoe:P.s.aoeM,extra:P.s.projN||0,
   refresh(){const t=x.tgt=x.tgt&&x.tgt.alive&&dist(P,x.tgt)<sk.rng+4?x.tgt:P.target(sk.rng);x.ang=t?angTo(P,t):(input.mx||input.mz)?Math.atan2(input.mx,input.mz):P.ang;x.d=t?dist(P,t):Math.min(sk.rng*.6,5);
    x.tx=t?t.x:P.x+Math.sin(x.ang)*x.d;x.tz=t?t.z:P.z+Math.cos(x.ang)*x.d;return x},
   /* damage options for hit/area/shoot/zone; k scales the skill's multiplier */
-  h:(k=1,o={})=>({m:sk.m*skM(sk.id)*k*(x.pow||1),el:sk.el,tags:sk.tags,sk:sk.id,...o}),
+  h:(k=1,o={})=>({m:sk.m*skM(sk.id)*k*(x.pow||1),el:sk.el,tags:sk.tags,sk:sk.id,...o,...baseFor(P.s,o.tags||sk.tags)}),
   shoot:(o,k=1,ho)=>shoot({x:P.x+Math.sin(o.ang??x.ang)*.7,z:P.z+Math.cos(o.ang??x.ang)*.7,ang:x.ang,team:'p',el:sk.el,tgt:x.tgt,...o,pierce:(o.pierce||0)+(P.s.pierce||0),chain:(o.chain||0)+(P.s.chain||0),hit:x.h(k,ho)}),
   area:(o,k=1,ho)=>area(P,{x:P.x,z:P.z,...x.h(k,ho),...o,r:o.r?o.r*x.aoe:o.r}),
   zone:(o,k=1,ho)=>zone({x:x.tx,z:x.tz,el:sk.el,...o,r:o.r*x.aoe,team:'p',hit:x.h(k,ho)})};

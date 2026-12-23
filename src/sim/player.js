@@ -61,7 +61,7 @@ export class Player extends Actor{
   else{l=area(this,{...h,x:this.x,z:this.z,r,arc:Math.min(6.4,st.arc*(1+(s.aoeM-1)*.3)),ang});fx.slash({x:this.x,z:this.z,y,ang,r,arc:Math.min(6.1,st.arc),c:el==='phys'?0xffb070:c[0],c2:el==='phys'?0xffffff:c[1],dir:st.dir||1,t:st.big?.3:.22,tilt:st.big?-.1:R(-.22,.05)});if(this.beast||st.big)fx.slash({x:this.x,z:this.z,y:y+.25,ang,r:r*1.12,arc:Math.min(6.1,st.arc*.9),c:c[0],c2:c[1],dir:st.dir||1,t:.34})}
   if(l.length){if(st.big)fx.shake(.22);hook('strike',q,l)}else if(st.big)fx.shake(.08)}
  gain(v){this.mp=Math.min(this.s.maxMp,this.mp+v)}
- cost(sk){return Math.round((sk.mp||0)*mpScale(S.lv)*Math.max(0,1+(this.s.mpCost||0)/100)*(this.page>0?0:1)*(1+.04*((S.skills[sk.id]?.lv||1)-1)))}
+ cost(sk){return Math.min(Math.floor(this.s.maxMp*.9),Math.round((sk.mp||0)*mpScale(S.lv)*Math.max(0,1+(this.s.mpCost||0)/100)*(this.page>0?0:1)*(1+.04*((S.skills[sk.id]?.lv||1)-1))))}
  canCast(id){const sk=SK[id];return !!sk&&(sk.src!=='form'||this.beast)&&!(this.cds[id]>0)&&this.mp>=this.cost(sk)}
  cast(id){const sk=SK[id];if(!sk)return false;if(this.cds[id]>0){return false}const c=this.cost(sk);if(this.mp<c){if(!this.noMp||G.time-this.noMp>1){this.noMp=G.time;fx.num(this.x,2.6,this.z,'No mana',{c:0x7fb0ff,size:15});sfx('deny')}return false}
   this.mp-=c;if(sk.burn)this.form=Math.max(.02,this.form-sk.burn/100*this.full);this.cds[id]=(sk.cd||.4)*this.s.cd;this.cdm=this.cdm||{};this.cdm[id]=this.cds[id];const x=castCtx(this,sk);if(this.page>0){this.page--;x.pow=1.6;if(this.buffs.w_book)this.buffs.w_book.n=this.page;fx.ring({x:this.x,z:this.z,r:2,c:0x8fb4ff,t:.35})}if(sk.evoCd)this.cds[id]*=sk.evoCd(x);this.tgt=x.tgt||this.tgt;if(!sk.noFace)this.ang=turn(this.ang,x.ang,sk.move?6:4);

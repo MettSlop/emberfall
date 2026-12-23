@@ -9,6 +9,7 @@ import {enterArea,BASE_PACKS} from './sim/area.js';
 import {initHud,tickHud,setMods,showHud,releaseInput} from './ui/hud.js';
 import {FOEMOD} from './data/foes.js';
 import {learn} from './sim/skills.js';
+import {PATHS,callings} from './data/callings.js';
 import './content.js';
 import {enterBoss} from './sim/boss.js';
 import {enterTown} from './world/town.js';
@@ -35,8 +36,8 @@ export async function go(o){if(o.fn)return o.fn();if(o.spire)return void emit('s
 let going=0;on('go',async o=>{if(going)return;going=1;releaseInput();try{await go(o)}catch(e){console.error(e.stack);emit('loading',0)}finally{going=0}});   // one trip at a time: a double tap on a gate must not build the next area twice
 async function boot(){const sv=await fetch('assets/icons.svg').then(r=>r.text());document.body.insertAdjacentHTML('afterbegin',sv);await Promise.all([document.fonts.load('800 40px "Alegreya Sans"'),document.fonts.load('700 40px "Grenze Gotisch"')]);
  initStage($('#c'));setQuality(Q.has('q')?+Q.get('q'):S.opt.q<0?1:S.opt.q);await fx.initFx();fx.prewarm();setMods(FOEMOD);
- if(Q.has('dev')||!load()){const s=fresh();s.made=1234567;s.name='Ash';s.lv=+(Q.get('lv')||1);setS(s)}
- if(!S.gear.weapon){S.gear.weapon=genItem({base:Q.get('w')||'sword1',rar:1,lv:S.lv});learn('fireball');learn('frostnova');learn('shadowstep');learn('umbra')}
+ if(Q.has('dev')||!load()){const s=fresh(),c=Q.get('c')||'reaver';s.origin=PATHS[c]?.of||c;s.path=PATHS[c]?c:callings(c)[0];s.made=1234567;s.name='Ash';s.lv=+(Q.get('lv')||1);setS(s)}
+ if(!S.gear.weapon){S.gear.weapon=genItem({base:Q.get('w')||'sword1',rar:1,lv:S.lv});for(const id of PATHS[S.path].sk.slice(0,4))learn(id)}
  if(Q.has('gear')){for(const k of['offhand','helm','armour','gloves','boots','amulet','ring'])S.gear[k]=genItem({slot:k,rar:2,lv:S.lv});S.gear.weapon=genItem({base:Q.get('w')||'sword2',rar:2,lv:S.lv});if(!canPair(S.gear.weapon,S.gear.offhand))delete S.gear.offhand;for(const k in S.gear)S.gear[k].nw=0}
  initHud();if(START.title&&!Q.has('dev'))await START.title(go);else if(Q.has('town'))await go({town:1});else await go(Q.has('boss')?{r:+(Q.get('r')||0),boss:1}:{r:+(Q.get('r')||0),a:+(Q.get('a')||0)});if(!Q.has('manual'))requestAnimationFrame(t=>{last=t;loop(t)});document.title='ready'}
 Object.assign(window,{loadPacks,openScreen,closeScreen,genItem,G,stage,fx,input,frame,step,getS:()=>S});

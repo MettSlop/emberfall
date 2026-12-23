@@ -47,12 +47,13 @@ export function updateStage(dt,rt,focus,look){const {cam,c,sun,ember,pts}=stage;
 export function worldToScreen(x,y,z,out={}){PT.set(x,y,z).project(stage.cam);out.x=(PT.x*.5+.5)*stage.w;out.y=(-PT.y*.5+.5)*stage.h;out.off=PT.z>1;return out}
 export function renderStage(dt){if(stage.skip&&!stage.studio)return;   // an opaque menu covers the world
  const {r}=stage;r.info.reset();if(stage.studio)stage.post.render(stage.studio.scene,stage.studio.cam,dt);else stage.post.render(stage.scene,stage.cam,dt)}
+/* S(): one broken pixel (NaN, negative) must not spread through the glow */
 /* ---------- post: MSAA HDR target -> bloom pyramid -> grade ---------- */
 function makePost(r){const gl=r.getContext(),hdr=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float')),type=hdr?T.HalfFloatType:T.UnsignedByteType;
  const quad=new T.Mesh(new T.BufferGeometry(),null);quad.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));quad.frustumCulled=false;const qs=new T.Scene(),qc=new T.Camera();qs.add(quad);
  const vs='varying vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
  const mk=(fs,u)=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false,toneMapped:false});
- const dn=mk(`varying vec2 vU;uniform sampler2D t;uniform vec2 px;uniform float th;void main(){vec3 c=texture2D(t,vU).rgb*4.;c+=texture2D(t,vU+px*vec2(1.,1.)).rgb+texture2D(t,vU+px*vec2(-1.,1.)).rgb+texture2D(t,vU+px*vec2(1.,-1.)).rgb+texture2D(t,vU-px).rgb;c/=8.;if(th>0.){c=min(c,vec3(9.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(th*.6,th*1.7,l);}gl_FragColor=vec4(c,1.);}`,{t:{value:null},px:{value:new T.Vector2()},th:{value:0}});
+ const dn=mk(`varying vec2 vU;uniform sampler2D t;uniform vec2 px;uniform float th;vec3 S(vec2 p){vec3 c=texture2D(t,p).rgb;return c.r>=0.&&c.g>=0.&&c.b>=0.&&c.r+c.g+c.b<1e4?c:vec3(0.);}void main(){vec3 c=S(vU)*4.+S(vU+px)+S(vU+px*vec2(-1.,1.))+S(vU+px*vec2(1.,-1.))+S(vU-px);c/=8.;if(th>0.){c=min(c,vec3(9.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(th*.6,th*1.7,l);}gl_FragColor=vec4(c,1.);}`,{t:{value:null},px:{value:new T.Vector2()},th:{value:0}});
  const up=mk(`varying vec2 vU;uniform sampler2D t,b;uniform vec2 px;uniform float k;void main(){vec3 c=texture2D(t,vU+px*vec2(-1.,0.)).rgb+texture2D(t,vU+px*vec2(1.,0.)).rgb+texture2D(t,vU+px*vec2(0.,1.)).rgb+texture2D(t,vU+px*vec2(0.,-1.)).rgb+2.*(texture2D(t,vU+px*.7).rgb+texture2D(t,vU-px*.7).rgb);gl_FragColor=vec4(c/8.*k+texture2D(b,vU).rgb,1.);}`,{t:{value:null},b:{value:null},px:{value:new T.Vector2()},k:{value:1}});
  const fin=mk(`varying vec2 vU;uniform sampler2D t,b;uniform float bl,ex,sat,con,vig,fade,hurt,form,tm,grey;uniform vec3 lo,hi,fc;uniform vec2 asp;
  vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}

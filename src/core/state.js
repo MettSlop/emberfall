@@ -3,7 +3,7 @@ import {emit} from './util.js';
 export const KEY='emberfall4', OLD='emberfall3';
 export const SLOTS=['weapon','offhand','helm','armour','gloves','boots','amulet','ring'];
 export const fresh=()=>({v:4,made:0,name:'',lv:1,xp:0,gold:0,ess:0,pots:3,mat:{},
- origin:'soldier',path:'flame',look:{head:'rogue/Head',hair:0,cape:0,skin:0,build:0},
+ origin:'soldier',path:'reaver',look:{head:'rogue/Head',hair:0,cape:0,skin:0,build:0},
  attr:{str:0,int:0,agi:0,vit:0},          // permanent story/quest bonuses on top of level + gear + tree
  gear:{},bag:[],stash:[],tree:[],pts:0,asc:null,   // pts = unspent passive points
  fs:[],sock:{},bless:{},                  // fallen stars, which hollow star holds which, chosen blessings (data/tree.js)
