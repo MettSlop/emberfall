@@ -4,7 +4,6 @@
 #hud.safe .pad{inset:12% 0 0 0}
 .joyb{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .15s;pointer-events:none}
 .joyb.on{opacity:1}
-.fixj .joyb{left:calc(92px + var(--sl));top:auto;bottom:calc(128px + var(--sb));opacity:.6;transform:none!important}.fixj .joyb.on{opacity:1}.fixj.lefty .joyb{left:auto;right:calc(92px + var(--sr))}
 .joyb:before{content:"";position:absolute;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;background:radial-gradient(circle,rgba(239,230,216,.05) 40%,rgba(239,230,216,.13));border:1.5px solid rgba(239,230,216,.28)}
 .joyk:before{content:"";position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#f6ecdc,#b9a898 70%);box-shadow:0 4px 14px rgba(0,0,0,.5);opacity:.85}
 /* vitals */
